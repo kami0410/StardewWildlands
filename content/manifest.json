@@ -1,0 +1,9 @@
+{
+  "Name": "Stardew Wildlands Art",
+  "Author": "Stardew Wildlands",
+  "Version": "0.1.0",
+  "Description": "Original tiger and den sprites.",
+  "UniqueID": "Wildlands.Art",
+  "ContentPackFor": {"UniqueID":"Pathoschild.ContentPatcher","MinimumVersion":"2.0.0"},
+  "UpdateKeys": []
+}

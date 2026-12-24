@@ -1,0 +1,11 @@
+{
+  "Name": "Stardew Wildlands",
+  "Author": "Stardew Wildlands",
+  "Version": "0.1.0",
+  "Description": "Find and befriend a wild tiger in Cindersap Forest.",
+  "UniqueID": "Wildlands.Wildlife",
+  "EntryDll": "StardewWildlands.dll",
+  "MinimumApiVersion": "4.4.0",
+  "Dependencies": [{"UniqueID":"Wildlands.Art","IsRequired":true}],
+  "UpdateKeys": []
+}
