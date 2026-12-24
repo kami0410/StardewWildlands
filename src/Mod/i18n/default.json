@@ -1,0 +1,15 @@
+{
+  "found": "Tiger tracks near Marnie's ranch! Press {{statusKey}} to locate the cub.",
+  "status": "Tiger ({{x}}, {{y}}) • Age {{age}} days • Trust {{trust}}/100 • Fullness {{food}}/100",
+  "host": "Only the host can care for this tiger.",
+  "blocked": "Face an open patch of dry ground.",
+  "home": "Den placed! Press {{followKey}} to toggle following on the farm.",
+  "unavailable": "Settle the tiger on the farm and try before 9 PM.",
+  "follow": "The tiger will follow you around the farm.",
+  "stay": "The tiger will roam near its den.",
+  "TooFar": "Come within three tiles. Hold a fish to attract the tiger.",
+  "WrongFood": "Hold a fish, then press {{feedKey}}.",
+  "AlreadyFed": "Already fed today. Come back tomorrow.",
+  "Fed": "The tiger ate the fish. Trust {{trust}}/100.",
+  "Tamed": "You've earned its trust! Face clear ground on the farm and press {{homeKey}}."
+}

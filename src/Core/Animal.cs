@@ -5,7 +5,7 @@ public record Species(string Id, int AdultDays, int TrustPerMeal, int DailyHunge
     public static readonly Species Tiger = new("tiger", 14, 25, 20, 5);
 }
 
-public readonly record struct Tile(int X, int Y)
+public record struct Tile(int X, int Y)
 {
     public int Distance(Tile other) => Math.Max(Math.Abs(X - other.X), Math.Abs(Y - other.Y));
     public IEnumerable<Tile> Neighbors()
@@ -103,18 +103,52 @@ public sealed class Animal
             Action = rng.Next(Fullness < 30 ? 2 : 4) == 0 ? Activity.Roam : Activity.Rest;
 
         if (Action is Activity.Rest or Activity.Sleep) return;
-        var options = Position.Neighbors()
-            .Where(t => t != owner && (Action is Activity.Follow or Activity.Return || t.Distance(Anchor) <= species.Radius))
-            .Where(clear).ToArray();
+        bool Allowed(Tile t) => t != owner &&
+            (Action is Activity.Follow or Activity.Return || t.Distance(Anchor) <= species.Radius) && clear(t);
+        if (Action is Activity.Follow or Activity.Return or Activity.Approach)
+        {
+            int stop = Action == Activity.Approach ? 2 : Action == Activity.Follow ? 1 : 0;
+            Move(FindStep(goal, stop, Allowed));
+            return;
+        }
+        var options = Position.Neighbors().Where(Allowed).ToArray();
         if (options.Length == 0) return;
         int Cost(Tile t) => Math.Abs(t.X - goal.X) + Math.Abs(t.Y - goal.Y);
-        Tile next = Action switch
-        {
-            Activity.Roam => options[rng.Next(options.Length)],
-            Activity.Retreat => options.MaxBy(Cost),
-            _ => options.MinBy(Cost)
-        };
+        Tile next = Action == Activity.Roam ? options[rng.Next(options.Length)] : options.MaxBy(Cost);
         if (Action == Activity.Retreat && Cost(next) <= Cost(Position)) return;
+        Move(next);
+    }
+
+    // Bound map queries per decision. For distant goals resume from the best frontier tile.
+    private Tile FindStep(Tile goal, int stop, Func<Tile, bool> allowed)
+    {
+        var queue = new Queue<(Tile At, Tile First)>();
+        var seen = new HashSet<Tile> { Position };
+        queue.Enqueue((Position, Position));
+        Tile best = Position;
+        int distance = Position.Distance(goal);
+        while (queue.Count > 0 && seen.Count < 128)
+        {
+            var (at, first) = queue.Dequeue();
+            foreach (var tile in at.Neighbors())
+            {
+                if (!seen.Add(tile) || !allowed(tile)) continue;
+                Tile step = at == Position ? tile : first;
+                int remaining = tile.Distance(goal);
+                if (remaining <= stop) return step;
+                if (remaining < distance)
+                {
+                    best = step;
+                    distance = remaining;
+                }
+                queue.Enqueue((tile, step));
+            }
+        }
+        return best;
+    }
+
+    private void Move(Tile next)
+    {
         if (next.X != Position.X) FacingLeft = next.X < Position.X;
         Position = next;
     }
