@@ -1,16 +1,24 @@
-# 设计决策 001 · 首只老虎
-由主机持有一份按存档保存的生物记录。Core 只处理物种、日历、饱食、信任、成长与格子决策。Mod 将 SMAPI 事件转换成输入，调用游戏碰撞查询，负责交互、插值、贴图、存档和广播。Content Patcher 用 Load 注册独立纹理，避免覆盖原版资源。渲染实体没有 FarmAnimal、NPC 或地图对象实例，不进入原版序列化，不阻挡玩家，也不参与原版碰撞与战斗。
+# 1.0 候选版技术设计
 
-首版只有一只，物种定义使用稳定 ID。发现前不创建存档记录。驯化永久保留，家园由玩家在农场指定，巢穴是非阻挡标记。只在同地点做局部寻路。客机只接收主机快照，投喂与家园命令限主机，避免跨背包扣物竞态。未来多只动物需将 v1 单记录迁移为按个体 ID 索引的集合，另存亲本、基因和栖息地引用，再实现多主人的命令校验。
+## 依赖与边界
 
-## 依据
-- [SMAPI 事件](https://stardewvalleywiki.com/Modding:Modder_Guide/APIs/Events)、[存档](https://stardewvalleywiki.com/Modding:Modder_Guide/APIs/Data)、[联机](https://stardewvalleywiki.com/Modding:Modder_Guide/APIs/Multiplayer)
+- Core 只处理格子、动物、谱系和玩法规则，依赖 .NET 6。Species 记录定义物种参数。繁育、成年阈值、毛色表达和捕猎奖励仍需在增加第二物种前抽取为策略。
+- ModEntry 处理存档和消息，Controls 连接输入与背包，Simulation 查询真实地图和怪物，Presentation 负责动画与手册。Content Patcher 用 Load 提供 Mods/Wildlands.Wildlife/Tiger。独立渲染对象没有 FarmAnimal 或 NPC 实例，不注入原版动物、建筑或怪物存档。
+- 仅主机修改完整状态。在线客机按 Revision 接收同模组且来源为主机的完整快照。每秒补发，菜单和过场可能延迟。抚摸请求仅传 Id 与 Day，主机从消息获取身份，检查在线农夫、日期、地图、距离、驯化及 PetDay。客机不提交背包变更。退出到标题清空状态和插值缓存。独立客户端联机仍需实测，未支持分屏。
+- 1.0 首次读档优先读取 reserve-v2。仅缺失时才读 tiger-v1 并迁移为 1 号雌虎，默认双杂合。保留年龄、信任、饱食及窝，随行状态会复位。次日恢复、成长和分娩按 DaysPlayed 处理。Saving 只写 v2，保留旧记录。读档异常、未知 schema 或不合法谱系停写。回退应恢复备份，旧格式不会获得后续进度。
+
+## 行为与生态
+
+每秒一次模拟，暂停、主机无法移动和剧情中停止。夜间回窝优先。白天随行虎优先追猎或护卫，常规状态按随行、越界回窝、退避、趋食、漫游或休息排序。四邻域广度优先搜索每次约 128 格，使用 isTileOnMap、CanItemBePlacedHere 和 isWaterTile 判断。距离按两轴差的最大值。过远或跨图时在主机附近三格内搜索，失败则归巢。支持 Farm、Forest、Mountain、Town、Beach、BusStop、Backwoods、Mine、Railroad、Woods、Tunnel 和 MineShaft。矿井攻击仅选择 GreenSlime、Bat，调用 damageMonster 的小范围命中框，重叠怪物可能同时受到伤害。追猎对象为模组自己的鹌鹑，不操作原版环境小动物。
+
+面积调查在五乘五区域内做连通搜索。围场另行检查半径八格内的原版 Fence 与门，避免将树木和建筑误计为围栏。每次配对重新评估。记录永久整数 ID，亲本编号小于子代，倒序遍历祖先，存在共同祖先即禁止配对。怀孕即时预留名额，分娩后清空配偶与到期日。白色和金色基因独立分离，双杂合亲本后代四种表型比例预期 9∶3∶3∶1。出生时生成基因，固定写入存档。
+
+## 图集
+
+原创网格见 tools/art.py。400×288 PNG，40×32 单帧，脚点 (20,27)。行 0–3 为四种成年毛色，4–7 为幼虎。列 0–5 为待机、侧行两帧、闭眼、睡眠和窝，6–9 为正面和背面两组步行。第九行放抓柱、软垫、鹌鹑及选中标记。左右镜像，700 毫秒插值。RenderedWorld 叠加绘制存在世界遮挡限制。RenderedHud 使用游戏字体绘制双语手册。
+
+## 上游依据
+
+- [SMAPI 事件](https://stardewvalleywiki.com/Modding:Modder_Guide/APIs/Events)、[数据](https://stardewvalleywiki.com/Modding:Modder_Guide/APIs/Data)、[联机](https://stardewvalleywiki.com/Modding:Modder_Guide/APIs/Multiplayer)
 - [CP 作者指南](https://github.com/Pathoschild/StardewMods/blob/develop/ContentPatcher/docs/author-guide.md)
 - [参考程序集](https://github.com/StardewModders/mod-reference-assemblies/tree/0141355fecb8536715ecff22f99374b5e632cbed/docs) 与 [构建 Action](https://github.com/Pathoschild/SMAPI-ModBuildWorkflow/tree/c0fffb2a11aa120610f3d0b3e67a3e42f0c9cd8b/add-reference-assemblies)
-
-## 运行时契约
-
-- SaveLoaded 读取 tiger-v1。包含 Version、SpeciesId、Position、Anchor、Settled、Following、Trust、Fullness、Day、LastFed、Age、Action、FacingLeft。缺记录时等待发现。未知版本、物种或读取异常时锁定本次会话。Saving 只写已发现的有效记录。DayStarted 按 DaysPlayed 差额推进，重复日期无效。ReturnedToTitle 清空引用。
-- OneSecondUpdateTicked 在主机世界可行动时决策。夜间归巢优先，其后依次为随行、越界返回、避让、趋食、漫游或待机。目标移动用四邻域广度优先搜索，每次约 128 个格子的预算，远距离取已搜索区域中更近的一步。漫游半径五格。地图查询使用 isTileOnMap、CanItemBePlacedHere 和 isWaterTile，不等价于原生角色寻路。
-- 客机只接受同模组、同版本模型、主机编号的消息。主机在交互、位置改变、入场、日切或每 300 tick 补发全量。没有断线队列，客机入场时漏收的快照需要等待主机恢复模拟。逻辑测试以 System.Text.Json 模拟快照，不覆盖 SMAPI 实际序列化或网络。
-- RenderedWorld 读取 Mods/Wildlands.Wildlife/Tiger。单排 6 帧，每帧 40×32，脚点 (20,27)，从左到右为待机、步行 A/B、闭眼进食、睡眠、窝。移动插值 700 毫秒，方向由左右镜像处理。原创网格和色盘见 tools/art.py，无其他模组素材。

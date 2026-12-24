@@ -17,10 +17,10 @@ public record struct Tile(int X, int Y)
     }
 }
 
-public enum Activity { Rest, Roam, Retreat, Approach, Follow, Return, Sleep, Eat }
+public enum Activity { Rest, Roam, Retreat, Approach, Follow, Return, Sleep, Eat, Hunt, Guard }
 public enum Meal { TooFar, WrongFood, AlreadyFed, Fed, Tamed }
 
-public sealed class Animal
+public sealed partial class Animal
 {
     public int Version { get; set; } = 1;
     public string SpeciesId { get; set; } = Species.Tiger.Id;
@@ -36,12 +36,15 @@ public sealed class Animal
     public Activity Action { get; set; }
     public bool FacingLeft { get; set; }
     public bool Tame => Trust >= 100;
-    public string Map => Settled ? "Farm" : "Forest";
+    public string Map => Following && Travel != null ? Travel : Settled ? "Farm" : "Forest";
 
     public void Advance(Species species, int day)
     {
         if (day <= Day) return;
         int elapsed = day - Day;
+        Energy = Math.Min(100, Energy + (Fullness >= 30 ? 60 : 20) * elapsed);
+        Travel = null;
+        Cooldown = 0;
         Age += elapsed;
         Fullness = Math.Max(0, Fullness - elapsed * species.DailyHunger);
         Day = day;
@@ -66,6 +69,7 @@ public sealed class Animal
     public bool SetHome(Tile tile, Func<Tile, bool> clear)
     {
         if (!Tame || !clear(tile)) return false;
+        Travel = null;
         Anchor = Position = tile;
         Settled = true;
         Following = false;
@@ -89,18 +93,18 @@ public sealed class Animal
         }
         else if (Position.Distance(Anchor) > species.Radius)
             Action = Activity.Return;
-        else if (!Tame && !food && range < 2)
+        else if (!Tame && !food && range < (Nature == Temperament.Shy ? 3 : 2))
         {
             goal = owner!.Value;
             Action = Activity.Retreat;
         }
-        else if (food && range <= 6 && LastFed != Day)
+        else if (food && range <= (Nature == Temperament.Curious ? 8 : 6) && LastFed != Day)
         {
             goal = owner!.Value;
             Action = range > 2 ? Activity.Approach : Activity.Rest;
         }
         else
-            Action = rng.Next(Fullness < 30 ? 2 : 4) == 0 ? Activity.Roam : Activity.Rest;
+            Action = rng.Next(Fullness < 30 ? 2 : Nature == Temperament.Active ? 3 : 4) == 0 ? Activity.Roam : Activity.Rest;
 
         if (Action is Activity.Rest or Activity.Sleep) return;
         bool Allowed(Tile t) => t != owner &&

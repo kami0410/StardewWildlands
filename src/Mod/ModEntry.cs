@@ -1,5 +1,4 @@
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
@@ -7,193 +6,136 @@ using Wildlands.Core;
 
 namespace StardewWildlands;
 
-public sealed class ModEntry : Mod
+public sealed partial class ModEntry : Mod
 {
-    private const string Key = "tiger-v1";
+    private const string Key = "reserve-v2";
     private const string Texture = "Mods/Wildlands.Wildlife/Tiger";
     private static readonly Species Tiger = Species.Tiger;
     private readonly Random random = new();
-    private Animal? animal;
+    private Reserve state = new();
     private ModConfig config = new();
-    private Vector2 start;
-    private double movedAt;
+    private int selected;
     private bool locked;
+    private bool journal;
     private static double Now => Game1.currentGameTime.TotalGameTime.TotalMilliseconds;
-    private static Tile Player => new(Game1.player.TilePoint.X, Game1.player.TilePoint.Y);
+    private static Tile Player => At(Game1.player);
+    private static Tile At(Character who) => new(who.TilePoint.X, who.TilePoint.Y);
+    private static string Here => Game1.currentLocation.NameOrUniqueName;
     private static bool Fish => Game1.player.ActiveObject?.Category == StardewValley.Object.FishCategory;
     private static int Today => (int)Game1.stats.DaysPlayed;
+    private Animal? Current => state.Animals.FirstOrDefault(t => t.Id == selected) ?? state.Animals.FirstOrDefault();
+    private static Vector2 Center(Tile t) => new(t.X * 64 + 32, t.Y * 64 + 32);
+    private static bool Clear(GameLocation map, Tile t) =>
+        map.isTileOnMap(new Vector2(t.X, t.Y)) &&
+        map.CanItemBePlacedHere(new Vector2(t.X, t.Y)) && !map.isWaterTile(t.X, t.Y);
 
     public override void Entry(IModHelper helper)
     {
         config = helper.ReadConfig<ModConfig>();
+        helper.ConsoleCommands.Add("wildlands_name", "Name the selected tame tiger. Omit the name to reset.", (_, args) =>
+        {
+            if (!Context.IsWorldReady || !Context.IsMainPlayer || locked || Current is not Animal animal ||
+                !animal.Rename(string.Join(" ",args)))
+            {
+                Monitor.Log(Tr("nameError"), LogLevel.Warn);
+                return;
+            }
+            Monitor.Log($"#{animal.Id} {NameOf(animal)}", LogLevel.Info);
+            Sync();
+        });
         var events = helper.Events;
-        events.GameLoop.ReturnedToTitle += (_, _) => { animal = null; locked = false; };
+        events.GameLoop.ReturnedToTitle += (_, _) =>
+        {
+            state = new();
+            motion.Clear();
+            selected = 0;
+            locked = journal = false;
+        };
         events.GameLoop.SaveLoaded += (_, _) =>
         {
             if (!Context.IsMainPlayer) return;
             try
             {
-                animal = Helper.Data.ReadSaveData<Animal>(Key);
-                locked = animal != null && (animal.Version != 1 || animal.SpeciesId != Tiger.Id);
-                if (locked) Monitor.Log("Unsupported wildlife save. Writes disabled.", LogLevel.Error);
+                state = Helper.Data.ReadSaveData<Reserve>(Key) ??
+                    Reserve.Migrate(Helper.Data.ReadSaveData<Animal>("tiger-v1"));
+                if (!state.Valid()) throw new InvalidDataException("Unsupported or malformed reserve.");
             }
             catch (Exception ex)
             {
+                state = new();
                 locked = true;
-                Monitor.Log($"Wildlife save unreadable. Writes disabled. {ex}", LogLevel.Error);
+                Monitor.Log($"Wildlands save locked. No writes will be made. {ex}", LogLevel.Error);
             }
-            if (locked) animal = null;
-            Snap();
         };
         events.GameLoop.DayStarted += (_, _) =>
         {
-            if (!Context.IsMainPlayer) return;
-            animal?.Advance(Tiger, Today);
-            Snap();
+            motion.Clear();
+            if (!Context.IsMainPlayer || locked) return;
+            if (state.Dawn(Today, random) > 0) Say("birth");
+            Survey();
             Sync();
         };
         events.GameLoop.Saving += (_, _) =>
         {
-            if (Context.IsMainPlayer && !locked && animal != null)
-                Helper.Data.WriteSaveData(Key, animal);
+            if (Context.IsMainPlayer && !locked && state.Valid() && state.Animals.Count > 0)
+                Helper.Data.WriteSaveData(Key, state);
         };
         events.GameLoop.OneSecondUpdateTicked += Tick;
         events.Input.ButtonPressed += Input;
         events.Display.RenderedWorld += Draw;
+        events.Display.RenderedHud += Journal;
         events.Multiplayer.ModMessageReceived += Receive;
         events.Multiplayer.PeerConnected += (_, _) => Sync();
     }
 
     private void Sync()
     {
-        if (Context.IsMainPlayer && Context.IsMultiplayer && animal != null)
-            Helper.Multiplayer.SendMessage(animal, Key, new[] { ModManifest.UniqueID });
+        if (!Context.IsMainPlayer || !Context.IsMultiplayer || locked) return;
+        state.Revision++;
+        Helper.Multiplayer.SendMessage(state, Key, new[] { ModManifest.UniqueID });
     }
 
     private void Receive(object? sender, ModMessageReceivedEventArgs e)
     {
-        if (Context.IsMainPlayer || !Context.IsWorldReady || e.FromModID != ModManifest.UniqueID ||
-            e.Type != Key || e.FromPlayerID != Game1.MasterPlayer.UniqueMultiplayerID) return;
-        var incoming = e.ReadAs<Animal>();
-        if (incoming.Version != 1 || incoming.SpeciesId != Tiger.Id) return;
-        var previous = animal;
-        animal = incoming;
-        Transition(previous?.Position, previous?.Map);
-    }
-
-    private void Snap()
-    {
-        if (animal != null) start = Center(animal.Position);
-        movedAt = -1000;
-    }
-
-    private void Transition(Tile? from, string? map)
-    {
-        if (animal == null) return;
-        if (from == null || map != animal.Map || from.Value.Distance(animal.Position) > 1) Snap();
-        else if (from != animal.Position)
+        if (!Context.IsWorldReady || locked || e.FromModID != ModManifest.UniqueID) return;
+        if (Context.IsMainPlayer)
         {
-            start = Center(from.Value);
-            movedAt = Now;
+            if (e.Type != "pet" || Game1.eventUp) return;
+            var visitor = Game1.getOnlineFarmers().FirstOrDefault(f => f.UniqueMultiplayerID == e.FromPlayerID);
+            var request = e.ReadAs<PetRequest>();
+            var a = state.Animals.Find(t => t.Id == request.Id);
+            if (visitor != null && a != null && request.Day == Today &&
+                a.Pet(visitor.currentLocation.NameOrUniqueName, At(visitor), Today)) Sync();
+            return;
+        }
+        if (e.Type != Key || e.FromPlayerID != Game1.MasterPlayer.UniqueMultiplayerID) return;
+        var incoming = e.ReadAs<Reserve>();
+        if (!incoming.Valid() || incoming.Revision <= state.Revision) return;
+        foreach (var a in incoming.Animals)
+            if (state.Animals.Find(t => t.Id == a.Id) is Animal old) Animate(a, old.Map, old.Position);
+        state = incoming;
+    }
+
+    private void Survey()
+    {
+        var map = Game1.getFarm();
+        foreach (var a in state.Animals.Where(t => t.Settled))
+        {
+            a.Area = Reserve.Survey(a.Anchor, t => Clear(map, t));
+            a.Enclosed = Reserve.Fenced(a.Anchor, t => map.objects.TryGetValue(new Vector2(t.X,t.Y),out var item)
+                && item is Fence fence && !fence.isPassable());
         }
     }
 
-    private static bool Clear(GameLocation map, Tile t) =>
-        map.isTileOnMap(new Vector2(t.X, t.Y)) &&
-        map.CanItemBePlacedHere(new Vector2(t.X, t.Y)) &&
-        !map.isWaterTile(t.X, t.Y);
-
-    private void Tick(object? sender, OneSecondUpdateTickedEventArgs e)
-    {
-        if (!Context.IsWorldReady || !Context.IsMainPlayer || locked || !Context.CanPlayerMove ||
-            Game1.eventUp || !Game1.shouldTimePass()) return;
-        if (animal == null && Game1.currentLocation.Name == "Forest")
-        {
-            var forest = Game1.currentLocation;
-            // Search open ground near the ranch, avoiding the exit and warp tiles.
-            var candidates = from y in Enumerable.Range(17, 10)
-                             from x in Enumerable.Range(33, 14)
-                             select new Tile(x, y);
-            foreach (var spot in candidates)
-            {
-                if (!Clear(forest, spot) ||
-                    spot.Neighbors().Count(t => Clear(forest, t)) < 3) continue;
-                animal = new Animal { Day = Today, Position = spot, Anchor = spot };
-                Snap();
-                Say("found");
-                Sync();
-                break;
-            }
-        }
-        if (animal == null) return;
-        var map = Game1.getLocationFromName(animal.Map);
-        if (map == null) return;
-        var last = animal.Position;
-        bool here = Game1.currentLocation == map;
-        animal.Think(Tiger, here ? Player : null, here && Fish, Game1.timeOfDay >= 2100,
-            tile => Clear(map, tile), random);
-        Transition(last, animal.Map);
-        // Periodic snapshots also repair a missed handshake during save loading.
-        if (last != animal.Position || e.IsMultipleOf(300)) Sync();
-    }
-
+    private string Tr(string key) => Helper.Translation.Get(key);
     private void Say(string key) => Game1.addHUDMessage(new HUDMessage(
         Helper.Translation.Get(key, new { statusKey = config.Status, homeKey = config.Home, feedKey = config.Feed,
-            followKey = config.Follow, trust = animal?.Trust, food = animal?.Fullness,
-            age = animal?.Age, x = animal?.Position.X, y = animal?.Position.Y }), HUDMessage.newQuest_type));
+            followKey = config.Follow, trust = Current?.Trust, food = Current?.Fullness,
+            age = Current?.Age, x = Current?.Position.X, y = Current?.Position.Y }), HUDMessage.newQuest_type));
+}
 
-    private void Input(object? sender, ButtonPressedEventArgs e)
-    {
-        if (!Context.IsPlayerFree || Game1.eventUp || animal == null) return;
-        bool here = Game1.currentLocation.Name == animal.Map;
-        bool home = e.Button == config.Home && Game1.currentLocation.Name == "Farm" && animal.Tame;
-        if (!home && (!here || e.Button != config.Feed && e.Button != config.Follow && e.Button != config.Status)) return;
-        Helper.Input.Suppress(e.Button);
-        if (e.Button == config.Status) { Say("status"); return; }
-        if (!Context.IsMainPlayer) { Say("host"); return; }
-        if (home)
-        {
-            var target = Game1.player.GetGrabTile();
-            var tile = new Tile((int)target.X, (int)target.Y);
-            if (!animal.SetHome(tile, t => Clear(Game1.currentLocation, t)))
-            { Say("blocked"); return; }
-            Snap();
-            Say("home");
-        }
-        else if (e.Button == config.Follow)
-        {
-            if (!animal.Settled || Game1.timeOfDay >= 2100) { Say("unavailable"); return; }
-            animal.Following = !animal.Following;
-            Say(animal.Following ? "follow" : "stay");
-        }
-        else
-        {
-            var result = animal.Feed(Tiger, Player, Fish);
-            if (result is Meal.Fed or Meal.Tamed)
-                Game1.player.reduceActiveItemByOne();
-            Say(result.ToString());
-        }
-        Sync();
-    }
-
-    private static Vector2 Center(Tile t) => new(t.X * 64 + 32, t.Y * 64 + 32);
-
-    private void Draw(object? sender, RenderedWorldEventArgs e)
-    {
-        if (!Context.IsWorldReady || animal == null || Game1.eventUp || Game1.currentLocation.Name != animal.Map) return;
-        var sheet = Helper.GameContent.Load<Texture2D>(Texture);
-        void Sprite(int index, Vector2 pos, float size, bool flip = false)
-        {
-            e.SpriteBatch.Draw(sheet, Game1.GlobalToLocal(Game1.viewport, pos),
-                new Rectangle(index * 40, 0, 40, 32), Color.White, 0, new Vector2(20, 27), size,
-                flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 1f);
-        }
-        if (animal.Settled) Sprite(5, Center(animal.Anchor), 3);
-        float progress = Math.Clamp((float)(Now - movedAt) / 700, 0, 1);
-        int frame = progress < 1 ? ((int)(progress * 4) % 2 + 1)
-            : animal.Action == Activity.Sleep ? 4
-            : animal.Action == Activity.Eat || Now % 4000 < 180 ? 3 : 0;
-        Sprite(frame, Vector2.Lerp(start, Center(animal.Position), progress),
-            animal.Age >= Tiger.AdultDays ? 3.5f : 2.5f, animal.FacingLeft);
-    }
+public sealed class PetRequest
+{
+    public int Id { get; set; }
+    public int Day { get; set; }
 }

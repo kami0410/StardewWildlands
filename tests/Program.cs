@@ -142,4 +142,214 @@ Test("Discovery through adulthood and resettlement", a =>
     Check(a.Tame && a.Settled && a.Age == 14 && a.Anchor == far);
     Check(a.SetHome(near, _ => true) && a.Position == near);
 });
+Reserve PairOfAdults()
+{
+    var r = new Reserve();
+    for (int id=1; id<=2; id++)
+    {
+        var a = new Animal { Id=id, Female=id==1, Day=20, Age=15, Trust=100,
+            Fullness=80, Post=true, Bedding=true };
+        r.Animals.Add(a);
+        Check(r.Place(a,new Tile(20+id*5,20),_=>true));
+    }
+    return r;
+}
+Test("Migrates v1 and retains trust, age and den", a =>
+{
+    a.Trust=100;
+    a.Age=30;
+    a.SetHome(far,_=>true);
+    var r=Reserve.Migrate(a);
+    Check(r.Valid() && r.Animals.Single().Id==1 && a.Anchor==far && a.Age==30 && a.Tame);
+});
+Test("Refuses incompatible versions and duplicate identifiers", a =>
+{
+    a.Version=5;
+    try { Reserve.Migrate(a); Check(false); } catch (InvalidDataException) {}
+    var r=PairOfAdults();
+    r.Schema=3;
+    Check(!r.Valid());
+    r.Schema=2;
+    r.Animals[1].Id=1;
+    Check(!r.Valid());
+});
+Test("One discovery at a time with five day interval", a =>
+{
+    var r=new Reserve();
+    var first=r.Discover(1,origin)!;
+    Check(!r.CanDiscover(10));
+    first.Trust=100;
+    r.Place(first,origin,_=>true);
+    Check(!r.CanDiscover(5) && r.Discover(6,far)!.Female!=first.Female);
+});
+Test("Flood fill excludes disconnected habitat", a =>
+{
+    Check(Reserve.Survey(origin, t=>t.X!=31)==15);
+    Check(Reserve.Survey(origin, _=>true)==25);
+    Check(Reserve.Survey(origin, t=>t!=origin)==0);
+});
+Test("Crowded and blocked dens rejected atomically", a =>
+{
+    var r=PairOfAdults();
+    var first=r.Animals[0];
+    var before=first.Anchor;
+    Check(!r.Place(first,r.Animals[1].Anchor,_=>true));
+    Check(!r.Place(first,far,t=>t==far));
+    Check(first.Anchor==before);
+});
+Test("Reproduction requires food, furnishings and adult age", a =>
+{
+    var r=PairOfAdults();
+    var mother=r.Animals[0];
+    var father=r.Animals[1];
+    father.Fullness=59;
+    Check(r.Pair(mother)==PairResult.Condition);
+    father.Fullness=60;
+    mother.Age=13;
+    Check(r.Pair(father)==PairResult.Condition);
+    mother.Age=14;
+    father.Post=false;
+    Check(r.Pair(mother)==PairResult.Habitat && mother.Due==0);
+});
+Test("Pregnancy survives reload and delivers only once", a =>
+{
+    var r=PairOfAdults();
+    Check(r.Pair(r.Animals[1])==PairResult.Ready);
+    Check(r.Slots==5 && r.Pair(r.Animals[0])==PairResult.Resting);
+    r=JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(r))!;
+    Check(r.Valid() && r.Dawn(24,random)==0 && r.Dawn(25,random)==1);
+    Check(r.Dawn(25,random)==0 && r.Slots==5 && r.Valid());
+    var cub=r.Animals.Last();
+    Check(cub.Mother==1 && cub.Father==2 && cub.Age==0 && cub.Tame && cub.Settled);
+});
+Test("No parent-child pairing", a =>
+{
+    var r=PairOfAdults();
+    var child=new Animal { Id=3, Mother=1, Father=2, Female=false, Settled=true,
+        Trust=100, Age=20, Area=20, Post=true, Bedding=true, Fullness=100, Anchor=r.Animals[0].Anchor };
+    r.Animals.Add(child);
+    Check(r.Pair(child)==PairResult.Related);
+});
+Test("Capacity reserves unborn cub slot", a =>
+{
+    var r=PairOfAdults();
+    for (int i=3;i<=7;i++) r.Animals.Add(new Animal{Id=i});
+    Check(r.Pair(r.Animals[0])==PairResult.Ready && r.Slots==0);
+    Check(r.Pair(r.Animals[1])==PairResult.Capacity);
+    Check(r.Dawn(25,random)==1 && r.Animals.Count==8 && r.Valid());
+});
+Test("Two recessive loci produce all four phenotypes", a =>
+{
+    Check(Reserve.Inherit(0,2,random)==1 && Reserve.Inherit(2,2,random)==2);
+    int[] counts=new int[4];
+    for (int i=0;i<16000;i++)
+    {
+        a.White=Reserve.Inherit(1,1,random);
+        a.Gold=Reserve.Inherit(1,1,random);
+        counts[(int)a.Fur]++;
+    }
+    Check(counts.Zip(new[]{9000,3000,3000,1000}).All(p=>Math.Abs(p.First-p.Second)<250));
+});
+Test("Pet validation rejects wrong map, wrong day, distance and replay", a =>
+{
+    a.Trust=100;
+    a.Energy=40;
+    Check(!a.Pet("Farm",near,5) && !a.Pet("Forest",near,4) && !a.Pet("Forest",far,5));
+    Check(a.Pet("Forest",near,5) && !a.Pet("Forest",near,5) && a.Energy==55);
+});
+Test("Trip can be recalled and resets at dawn", a =>
+{
+    a.Trust=100;
+    a.SetHome(origin,_=>true);
+    a.Following=true;
+    a.Travel="UndergroundMine20";
+    a.Position=far;
+    Check(a.Map=="UndergroundMine20");
+    a.Advance(tiger,6);
+    Check(a.Map=="Farm" && a.Position==origin && !a.Following && a.Travel==null);
+});
+Test("Quarry requires pursuit, yields at most one reward", a =>
+{
+    var r=PairOfAdults();
+    var t=r.Animals[0];
+    Check(!r.StartHunt(t,origin));
+    t.Travel="Forest";
+    t.Following=true;
+    Check(r.StartHunt(t,origin) && !r.Catch(t));
+    for(int i=0;i<10;i++) t.Pursue(origin,Activity.Hunt,_=>true);
+    Check(r.Catch(t) && !r.Catch(t) && t.Energy==90 && t.Fullness==100);
+    t.Cooldown=0;
+    Check(!r.StartHunt(t,far));
+});
+Test("Combat cooldown, age and exhaustion gate", a =>
+{
+    var t=PairOfAdults().Animals[0];
+    t.Following=true;
+    Check(t.Spend() && !t.Spend() && t.Skill==1);
+    t.Cooldown=0;
+    t.Age=13;
+    Check(!t.Spend());
+    t.Age=14;
+    t.Energy=9;
+    Check(!t.Spend());
+});
+Test("Enclosure detects open gates, cramped pens and missing fences", a =>
+{
+    bool Boundary(Tile t) => t.Distance(origin)==3;
+    Check(Reserve.Fenced(origin,Boundary));
+    Check(!Reserve.Fenced(origin,t=>Boundary(t) && t!=new Tile(33,17)));
+    Check(!Reserve.Fenced(origin,t=>t.Distance(origin)==2));
+    Check(!Reserve.Fenced(origin,_=>false));
+});
+Test("Fenced dens reduce pregnancy duration once", a =>
+{
+    var r=PairOfAdults();
+    foreach(var t in r.Animals) t.Enclosed=true;
+    Check(r.Pair(r.Animals[0])==PairResult.Ready && r.Dawn(24,random)==1);
+    Check(r.Dawn(25,random)==0);
+});
+Test("Cousins with no common direct parent cannot breed", a =>
+{
+    var r=PairOfAdults();
+    r.Animals[0].Anchor = r.Animals[1].Anchor = far;
+    r.Animals.Add(new Animal {Id=3});
+    r.Animals.Add(new Animal {Id=4,Mother=1,Father=2,Female=true});
+    r.Animals.Add(new Animal {Id=5,Mother=1,Father=3,Female=true});
+    for(int i=6;i<=7;i++) r.Animals.Add(new Animal { Id=i, Mother=i-2, Father=9-i,
+        Female=i==7, Age=20, Trust=100, Settled=true, Area=20, Bedding=true, Post=true, Fullness=80 });
+    Check(r.Valid() && r.Pair(r.Animals.Last())==PairResult.Related);
+});
+Test("Snapshot roundtrip with two generations, companion and prey", a =>
+{
+    var r=PairOfAdults();
+    r.Pair(r.Animals[0]);
+    r.Dawn(25,random);
+    var companion=r.Animals[1];
+    companion.Following=true;
+    companion.Fullness=90;
+    companion.Travel="Forest";
+    Check(r.StartHunt(companion,origin));
+    r.Revision=17;
+    var copy=JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(r))!;
+    Check(copy.Valid() && copy.Quarry==origin && copy.Animals[1].Map=="Forest" &&
+        copy.Animals.Last().Father==2 && copy.Revision==17);
+});
+Test("Names persist and unsupported text is rejected", a =>
+{
+    Check(!a.Rename("Pine"));
+    a.Trust=100;
+    Check(a.Rename(" 松针 2 ") && !a.Rename("1234567890123") && !a.Rename("bad\nkey"));
+    Check(JsonSerializer.Deserialize<Animal>(JsonSerializer.Serialize(a))!.Nickname=="松针 2");
+    Check(a.Rename("") && a.Nickname=="");
+});
+Test("Curious and shy animals use different thresholds", a =>
+{
+    a.Nature=Temperament.Shy;
+    Think(a,near);
+    Check(a.Action==Activity.Retreat);
+    a.Nature=Temperament.Curious;
+    a.Position=origin;
+    Think(a,new Tile(38,17),true);
+    Check(a.Action==Activity.Approach);
+});
 Console.WriteLine($"{passes} scenarios passed.");
