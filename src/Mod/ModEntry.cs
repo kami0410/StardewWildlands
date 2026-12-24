@@ -8,7 +8,7 @@ namespace StardewWildlands;
 
 public sealed partial class ModEntry : Mod
 {
-    private const string Key = "reserve-v4";
+    private const string Key = "reserve-v5";
     private const string Texture = "Mods/Wildlands.Wildlife/Cats";
     private readonly Random random = new();
     private Reserve state = new();
@@ -43,10 +43,7 @@ public sealed partial class ModEntry : Mod
             if (!Context.IsMainPlayer) return;
             try
             {
-                state = Helper.Data.ReadSaveData<Reserve>(Key) ??
-                    (Helper.Data.ReadSaveData<Reserve>("reserve-v3") is Reserve previous
-                    ? Reserve.FromV3(previous) : Helper.Data.ReadSaveData<Reserve>("reserve-v2") is Reserve old
-                    ? Reserve.Upgrade(old) : Reserve.Migrate(Helper.Data.ReadSaveData<Animal>("tiger-v1")));
+                state = ReadReserve();
                 if (!state.Valid()) throw new InvalidDataException("Unsupported or malformed reserve.");
             }
             catch (Exception ex)
@@ -75,6 +72,15 @@ public sealed partial class ModEntry : Mod
         events.Display.RenderedHud += DrawPaw;
         events.Multiplayer.ModMessageReceived += Receive;
         events.Multiplayer.PeerConnected += (_, _) => Sync();
+    }
+
+    private Reserve ReadReserve()
+    {
+        if (Helper.Data.ReadSaveData<Reserve>(Key) is Reserve latest) return latest;
+        if (Helper.Data.ReadSaveData<Reserve>("reserve-v4") is Reserve v4) return Reserve.FromV4(v4);
+        if (Helper.Data.ReadSaveData<Reserve>("reserve-v3") is Reserve v3) return Reserve.FromV3(v3);
+        if (Helper.Data.ReadSaveData<Reserve>("reserve-v2") is Reserve v2) return Reserve.Upgrade(v2);
+        return Reserve.Migrate(Helper.Data.ReadSaveData<Animal>("tiger-v1"));
     }
 
     private void Sync()

@@ -83,7 +83,7 @@ public sealed partial class Reserve
     // The team needs a distinct, reachable spot per toy. Commit only after finding all of them.
     public bool TossToys(string map, Tile owner, Func<Tile,bool> free)
     {
-        var team = Animals.Where(a => a.Following && a.Map == map).ToArray();
+        var team = Animals.Where(a => a.Following && !a.Waiting && a.Map == map).ToArray();
         if (team.Length is 0 or > TeamSize || Quarry != null ||
             Animals.Any(a => a.Playing.HasValue)) return false;
         var queue = new Queue<Tile>();

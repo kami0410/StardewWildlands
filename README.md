@@ -1,12 +1,12 @@
 # Stardew Wildlands · 星露谷：荒野生灵
 
-**1.0.0-rc.3 · 伙伴出游篇**　含七种可驯养动物，尚未完成游戏内验收。请使用备份存档。
+**1.0.0-rc.4 · 矿洞探险篇**　含七种可驯养动物，尚未完成游戏内验收。请使用备份存档。
 
 ![老虎、花豹、雪豹、狮子、美洲豹、猎豹与美洲狮](docs/cats.png)
 
 ## 安装
 
-测试基线为 Stardew Valley 1.6.15、SMAPI 4.4.0 和兼容的 Content Patcher 2.x。升级前退出游戏，备份存档和自定义 config.json，移走旧版两个模组目录。把 StardewWildlands-1.0.0-rc.3.zip 解压到 Mods，确认 StardewWildlands 和 [CP] Stardew Wildlands 中各有 manifest.json。所有联机玩家安装同一版本。
+测试基线为 Stardew Valley 1.6.15、SMAPI 4.4.0 和兼容的 Content Patcher 2.x。升级前退出游戏，备份存档和自定义 config.json，移走旧版两个模组目录。把 StardewWildlands-1.0.0-rc.4.zip 解压到 Mods，确认 StardewWildlands 和 [CP] Stardew Wildlands 中各有 manifest.json。所有联机玩家安装同一版本。
 
 ## 出没图鉴
 
@@ -48,17 +48,27 @@
 
 沉稳使用标准行为，好奇能在八格内闻到鱼，害羞会提前一格退避，好动更频繁地探索。
 
+## 和伙伴下矿
+
+先在农场让伙伴入队，点 **爪印 → 小队出游**，点击每只伙伴卡片的绿色按钮轮换分工。可以在矿层中途调整。推荐带一只护卫和一只寻矿伙伴，第三只按需要选择。手册会显示饱食、体力和当前状态。
+
+- **护卫**。优先拦截靠近主机的史莱姆、蝙蝠。每轮各自选择不同目标。只有成年、饱食至少 20 且体力足够的伙伴能攻击。成功后冷却三次模拟更新。配置 Guard 为 false 可关闭主动攻击。
+- **寻矿**。成年、饱食至少 20、体力至少 5 时，标记一处附近可以走到的原版矿石。蓝色宝石标记随矿石被开采而消失。搜索沿可通行格展开，基础六步，默契每四点增加一步，最多九步。优先级为铱、金、铁、铜，同级优先最近的。多名寻矿伙伴分头标记。仍需玩家用镐开采。
+- **跟随**。待在身边，不攻击、不寻矿。幼崽或状态不足的伙伴也只随行。
+
+支持普通矿井、骷髅洞穴和火山地牢。进入矿区后，原来的玩具按钮变为 **在我身边集合**。楼梯口没有安全落点时，伙伴暂时等待，走开几步即可重试。晚上九点后，已在矿区的队员继续同行，离开矿区后自动回窝。也可随时整队回窝。队伍跟随联机主机，客机可以观察。
+
 ## 养殖、遗传与冒险
 
 放窝要求以窝为中心的 5×5 范围有十格连通空地，窝间距至少三格。配对需要各自满足上表繁育空地要求，双方都是成年异性，已安家、停止随行、饱食至少 60，各有抓柱和软垫，窝间距不超过十二格。共同祖先会阻止配对。双窝均处于合格围场时产期提前一天。围场用原版围栏和关闭的门包围至少十六格内部空间，内侧最远距离窝不超过八格。配对后休养十二天。
 
 幼崽先和母兽共窝，可用 N 和 H 分窝。手册中的双亲编号 0 表示野生来源。W 和 G 为白色、金色隐性等位基因数。各两份时表达，形成琥珀、雪白、金黄、珍珠四种色系。首对野生个体均为双杂合。成年雄狮有独立鬃毛帧。
 
-饱食至少 20、体力足够的成年随行伙伴可在矿井攻击附近的史莱姆和蝙蝠。成功行动后冷却三次模拟更新，每五次提升一级，最高五级。将 config.json 的 Guard 设为 false 可禁用护卫。追猎鹌鹑限时 25 次模拟更新，成功额外恢复 25 饱食。晚上九点或进入不支持的地图会回窝。爪印位置可用 config.json 的 PawX 和 PawY 调整。将 DirectInteraction 设为 false 可只用爪印入口。旧配置的快捷键字段会被忽略。
+成功捕猎或护卫每五次提升一级，最高五级。追猎鹌鹑限时 25 次模拟更新，成功额外恢复 25 饱食。矿区外晚上九点或进入不支持的地图会回窝。爪印位置可用 config.json 的 PawX 和 PawY 调整。将 DirectInteraction 设为 false 可只用爪印入口。旧配置的快捷键字段会被忽略。
 
 ## 已知限制
 
-联机以主机为准。客机可查看手册、图鉴和抚摸，背包操作、迁窝和配对由主机负责。不支持分屏。窝和设施为独立绘制的非阻挡物，原版围栏参与地图可通行性判断。遮挡、改图出生点、矿井换层、多人同步和高密度养殖性能需要实测。随行距离过远会传送到身边。首次升级读取旧版本记录，保存时另写 v4。降级时恢复原始备份。
+联机以主机为准。客机可查看手册、图鉴和抚摸，背包操作、迁窝和配对由主机负责。不支持分屏。窝和设施为独立绘制的非阻挡物，原版围栏参与地图可通行性判断。遮挡、改图出生点、矿井换层、多人同步和高密度养殖性能需要实测。随行距离过远会传送到身边。首次升级读取旧版本记录，保存时另写 v5。降级时恢复原始备份。
 
 ## English quick start
 
@@ -66,7 +76,7 @@ Back up your save. Install both folders on every client with SMAPI 4.4.0 and com
 
 Select a wild cat and hold a fish to attract it. Choose Feed within three tiles once daily. At full trust face clear farm ground and choose Den. Farmhands can pet a tame cat. Use Furnish near the den with wood and fiber in turn. Keep at least 20 connected clear tiles in each 5×5 area to accommodate any species. Pair unrelated adults of the same species at home within twelve tiles, with at least 60 fullness. Each species has eight slots including unborn cubs.
 
-Select Join for up to three companions. On open ground outdoors, use Play together to throw three different toys for a full team. Each cat's first return of the day restores ten energy and earns one bond point, or two at the daily destination. Every four points reduces hunting and guarding costs by one. Hunt designates a single adult to chase a quail in Cindersap Forest. Adult companions guard against slimes and bats in mines. Set Guard to false to disable combat.
+Select Join for up to three companions. On open ground outdoors, use Play together to throw three different toys for a full team. Each cat's first return of the day restores ten energy and earns one bond point, or two at the daily destination. Every four points reduces hunting and guarding costs by one. Hunt designates a single adult to chase a quail in Cindersap Forest. Click the green mine role on each team card to cycle Guard, Scout and Follow. Adults can defend against slimes and bats or mark nearby ore for your pickaxe. Cubs only follow. Set Guard to false to disable combat. Use Regroup here if the team gets separated on a floor. Companions remain in the mines, Skull Cavern and Volcano Dungeon after 9 PM until you leave.
 
 ## 构建
 

@@ -169,7 +169,7 @@ Test("Refuses incompatible versions and duplicate identifiers", a =>
     var r=PairOfAdults();
     r.Schema=99;
     Check(!r.Valid());
-    r.Schema=4;
+    r.Schema=5;
     r.Animals[1].Id=1;
     Check(!r.Valid());
 });
@@ -561,7 +561,7 @@ Test("Upgrade RC2 records and reject unknown schemas", _ =>
     old.Quarry=near;
     old.HuntDay=20;
     var r=Reserve.FromV3(old);
-    Check(r.Schema==4 && r.Animals[0].Map=="Forest" && r.Animals[0].SpeciesId=="lion");
+    Check(r.Schema==5 && r.Animals[0].Map=="Forest" && r.Animals[0].SpeciesId=="lion");
     Check(r.Valid() && r.Quarry==null && r.HuntDay==20);
     try { Reserve.FromV3(r); Check(false); } catch(InvalidDataException) {}
 });
@@ -575,5 +575,131 @@ Test("Three simultaneous fetches survive a network snapshot", _ =>
     Check(copy.Valid() && copy.Animals[1].Carrying && copy.Animals[1].Toss==r.Animals[1].Toss);
     copy.Toggle(copy.Animals[1],"Farm",false);
     Check(copy.Valid() && !copy.Animals[1].Carrying && copy.Animals[0].Playing!=null);
+});
+Test("Farm route, elevator, mine ladders, skull shafts and volcano retain three followers", _ =>
+{
+    var r=Team();
+    foreach (var (map, dungeon) in new (string,bool)[] {
+        ("BusStop",false), ("Town",false), ("Mountain",false), ("Mine",false),
+        ("UndergroundMine5",true), ("UndergroundMine6",true), ("UndergroundMine65",true),
+        ("Mine",false), ("Desert",false), ("SkullCave",false), ("UndergroundMine121",true),
+        ("UndergroundMine130",true), ("IslandSouth",false), ("IslandNorth",false),
+        ("VolcanoDungeon0",true), ("VolcanoDungeon1",true), ("Farm",false) })
+    {
+        var used=new HashSet<Tile>();
+        foreach (var a in r.Animals.Take(3))
+        {
+            Check(a.PrepareTravel(map,dungeon,false,origin));
+            var landing=Expedition.Landing(origin,t=>t.Y==origin.Y && t.X>origin.X,used.Contains);
+            a.Arrive(map,origin,landing);
+            Check(a.Following && !a.Waiting && a.Map==map && used.Add(a.Position));
+            Check(!a.PrepareTravel(map,dungeon,false,origin));
+        }
+        Check(r.Valid());
+    }
+});
+Test("A crowded landing waits, retries, and cannot place through a wall", _ =>
+{
+    var a=Team().Animals[0];
+    var space=Expedition.Landing(origin,t=>t.Distance(origin)>1,_=>false);
+    Check(space==null);
+    a.Arrive("UndergroundMine10",origin,space);
+    Check(a.Waiting && a.Following && !a.CanWork && !a.Pet(a.Map,origin,20));
+    Check(a.PrepareTravel(a.Map,true,false,origin));
+    a.Arrive(a.Map,origin,Expedition.Landing(origin,_=>true,_=>false));
+    Check(!a.Waiting && a.CanWork && a.Position.Distance(origin)==1);
+});
+Test("Night keeps the team underground, then recalls on exit", _ =>
+{
+    var a=Team().Animals[1];
+    a.Arrive("UndergroundMine75",origin,near);
+    Check(!a.PrepareTravel(a.Map,true,true,origin) && a.Following);
+    Check(a.PrepareTravel("Mine",false,true,origin));
+    a.Arrive("Mine",origin,near);
+    Check(!a.PrepareTravel("Mountain",false,true,origin));
+    Check(!a.Following && a.Map=="Farm" && a.Position==a.Anchor);
+    Check(!Expedition.CanTravel("FarmHouse",false,false));
+});
+Test("An expedition ends fetch and clears the previous floor's markers", _ =>
+{
+    var r=Team();
+    Check(r.TossToys("Farm",origin,_=>true));
+    var a=r.Animals[1];
+    a.Arrive("UndergroundMine1",origin,near);
+    Check(a.Playing==null && !a.Carrying);
+    a.SwitchRole();
+    a.OreMark=far;
+    a.Arrive("UndergroundMine2",origin,near);
+    Check(a.OreMark==null && a.Role==MineRole.Scout);
+    a.OreMark=far;
+    a.Recall();
+    Check(a.OreMark==null && !a.Following);
+});
+Test("Guards prioritize the farmer, split targets and respect range", _ =>
+{
+    var r=Team();
+    var foes=new Dictionary<string,Tile> { ["far"]=new Tile(42,17), ["bat"]=far, ["slime"]=near };
+    var claims=new HashSet<string>();
+    string? Select(int i)=>Expedition.Threat(r.Animals[i],origin,foes.Keys,f=>foes[f],claims);
+    Check(Select(0)=="slime" && Select(1)=="bat" && Select(2)==null);
+    r.Animals[0].SwitchRole();
+    claims.Clear();
+    Check(Select(0)==null && claims.Count==0);
+});
+Test("Scouts prefer iridium and never claim one node twice", _ =>
+{
+    var ore=new Dictionary<Tile,string> { [near]="(O)751", [far]="(O)765", [new(30,18)]="(O)390" };
+    var claimed=new HashSet<Tile>();
+    Tile? Find()=>Expedition.NearestOre(origin,6,t=>!ore.ContainsKey(t),t=>ore.GetValueOrDefault(t),claimed);
+    Check(Find()==far);
+    claimed.Add(far);
+    Check(Find()==near);
+    claimed.Add(near);
+    Check(Find()==null && Expedition.OrePriority("(O)386")==0);
+});
+Test("Scouting respects obstacles and bond range", _ =>
+{
+    string? Ore(Tile t)=>t==far ? "(O)764" : null;
+    Check(Expedition.NearestOre(origin,6,t=>t.X!=31,Ore,new HashSet<Tile>())==null);
+    Check(Expedition.NearestOre(origin,4,_=>true,Ore,new HashSet<Tile>())==null);
+    Check(Expedition.NearestOre(origin,5,_=>true,Ore,new HashSet<Tile>())==far);
+});
+Test("Young, hungry and exhausted followers can travel but cannot work", _ =>
+{
+    var a=Team().Animals[0];
+    a.Age=1;
+    Check(!a.ReadyFor(MineRole.Guard));
+    a.SwitchRole();
+    Check(!a.ReadyFor(MineRole.Scout));
+    a.Age=20;
+    a.Fullness=19;
+    Check(!a.ReadyFor(MineRole.Scout));
+    a.Fullness=20;
+    a.Energy=4;
+    Check(!a.ReadyFor(MineRole.Scout));
+    a.Energy=5;
+    Check(a.ReadyFor(MineRole.Scout));
+    a.SwitchRole();
+    Check(a.Role==MineRole.StayClose && !a.ReadyFor(MineRole.Guard) && !a.ReadyFor(MineRole.Scout));
+    a.SwitchRole();
+    Check(a.Role==MineRole.Guard && a.Following);
+});
+Test("RC3 migration and dungeon snapshot retain all team members and roles", _ =>
+{
+    var old=Team();
+    old.Schema=4;
+    var r=Reserve.FromV4(old);
+    Check(r.Schema==5 && r.Valid() && r.Animals.All(a=>a.Role==MineRole.Guard));
+    var scout=r.Animals[1];
+    scout.SwitchRole();
+    scout.Arrive("UndergroundMine5",origin,near);
+    scout.OreMark=far;
+    var snapshot=JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(r))!;
+    Check(snapshot.Valid() && snapshot.Animals[1].Role==MineRole.Scout && snapshot.Animals[1].OreMark==far);
+    snapshot.Dawn(21,random);
+    Check(snapshot.Animals.All(a=>a.OreMark==null && !a.Following && !a.Waiting));
+    snapshot.Animals[0].Role=(MineRole)99;
+    Check(!snapshot.Valid());
+    try { Reserve.FromV4(snapshot); Check(false); } catch(InvalidDataException) {}
 });
 Console.WriteLine($"{passes} scenarios passed.");

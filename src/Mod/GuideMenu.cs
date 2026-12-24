@@ -54,6 +54,26 @@ public sealed partial class ModEntry
             exitThisMenu(false);
         }
 
+        private void ChangeRole(Animal a)
+        {
+            if (!Context.IsMainPlayer || !a.Following || !Animals.Contains(a)) return;
+            a.SwitchRole();
+            if (!mod.config.Guard && a.Role == MineRole.Guard) a.SwitchRole();
+            mod.Sync();
+        }
+
+        private string Duty(Animal a)
+        {
+            if (a.Waiting) return T("ai.Waiting");
+            if (!a.Adult) return T("cub");
+            if (a.Role == MineRole.StayClose || (a.Role == MineRole.Guard && !mod.config.Guard))
+                return T("job.StayClose");
+            if (a.Fullness < 20) return T("hungry");
+            if (a.Energy < (a.Role == MineRole.Guard ? a.WorkCost : 5)) return T("tired");
+            if (a.Role == MineRole.Guard && a.Cooldown > 0) return T("cooldown");
+            return T("job."+a.Role);
+        }
+
         private void Run(Command action, int id)
         {
             if (closed || Game1.activeClickableMenu != this) return;
@@ -162,7 +182,8 @@ public sealed partial class ModEntry
             else if (tab == 2)
             {
                 var team = Animals.Where(a => a.Following).ToList();
-                Label($"{T("destination")}   {T("map."+Reserve.Outing(Today))}",32,99,780,Forest);
+                bool mining = OnExpedition;
+                Label(mining ? T("mineTeam") : $"{T("destination")}   {T("map."+Reserve.Outing(Today))}",32,99,780,Forest);
                 for (int i=0;i<Reserve.TeamSize;i++)
                 {
                     int x=28+i*270;
@@ -174,19 +195,27 @@ public sealed partial class ModEntry
                         continue;
                     }
                     var member = team[i];
-                    b.Draw(sheet,Box(x+52,150,140,112),Frame(0,Row(member)),Color.White);
-                    b.Draw(sheet,Box(x+168,190,78,62),Frame(4+(int)(member.Playing ?? (Toy)((Today+i)%3)),60),Color.White);
-                    Label($"{T("bond")}  {member.Bond}/12",x+8,256,244,Forest,true);
-                    Button(x+16,298,228,52,$"#{member.Id}  {mod.NameOf(member)}",()=>Select(member));
+                    b.Draw(sheet,Box(x+4,154,108,86),Frame(0,Row(member)),Color.White);
+                    if (!mining)
+                        b.Draw(sheet,Box(x+64,183,62,50),Frame(4+(int)(member.Playing ?? (Toy)((Today+i)%3)),60),Color.White);
+                    Label($"{T("energy")}  {member.Energy}",x+117,157,134,Ink);
+                    Label($"{T("full")}  {member.Fullness}",x+117,183,134,Ink);
+                    Label(mining ? Duty(member) : $"{T("bond")}  {member.Bond}/12",x+117,209,134,Forest);
+                    var role = !mod.config.Guard && member.Role == MineRole.Guard ? MineRole.StayClose : member.Role;
+                    var label = $"{T("duty")}  {T("job."+role)}";
+                    if (Context.IsMainPlayer)
+                        Button(x+12,244,236,48,label,()=>ChangeRole(member),true,T("cycleHelp"));
+                    else Label(label,x+12,250,236,Forest,true);
+                    Button(x+12,302,236,52,$"#{member.Id}  {mod.NameOf(member)}",()=>Select(member));
                 }
-                Label(T("playHelp"),32,384,792,Ink);
-                Label(T("bonusHelp"),32,420,792,Forest);
+                Label(T(mining?"mineHelp":"playHelp"),32,384,792,Ink);
+                Label(T(mining?"oreHelp":"bonusHelp"),32,420,792,Forest);
                 if (team.Count > 0 && Context.IsMainPlayer)
                 {
-                    Button(36,476,385,66,T("play"),()=>Run(Command.Play,team[0].Id),true);
+                    Button(36,476,385,66,T(mining?"rally":"play"),()=>Run(mining?Command.Rally:Command.Play,team[0].Id),true);
                     Button(436,476,385,66,T("recall"),()=>Run(Command.Recall,team[0].Id));
                 }
-                Label(T("teamHelp"),32,550,792,Ink);
+                Label(hint ?? T(team.Count==0?"teamHelp":"cycleHelp"),32,550,792,Ink);
             }
             else if (mod.Current is Animal a)
             {

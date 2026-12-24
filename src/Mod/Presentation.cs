@@ -40,8 +40,12 @@ public sealed partial class ModEntry
             }
         }
         if (Here == "Forest" && state.Quarry is Tile t) Sprite(2,60,Center(t),3);
-        foreach (var a in state.Animals.Where(a => a.Map == Here).OrderBy(a => a.Position.Y))
+        foreach (var a in state.Animals.Where(a => !a.Waiting && a.Map == Here).OrderBy(a => a.Position.Y))
         {
+            if (a.OreMark is Tile ore && Dungeon(Game1.currentLocation) &&
+                Game1.currentLocation.objects.TryGetValue(new Vector2(ore.X,ore.Y),out var rock) &&
+                Expedition.OrePriority(rock.QualifiedItemId) > 0)
+                Sprite(8,60,Center(ore)-new Vector2(0,35+(float)Math.Sin(Now/250)*4),2);
             var pos = Center(a.Position);
             int frame = a.Action == Activity.Sleep ? 4 : a.Action == Activity.Eat || Now%4000 < 180 ? 3 : 0;
             if (motion.TryGetValue(a.Id,out var move))
@@ -54,7 +58,7 @@ public sealed partial class ModEntry
                     frame = (dy == 0 ? 1 : dy > 0 ? 6 : 8) + (int)(progress*4)%2;
                 }
             }
-            Sprite(frame,Row(a),pos,a.Adult ? 3.5f : 2.5f,a.FacingLeft && frame < 6);
+            Sprite(frame,Row(a),pos,Dungeon(Game1.currentLocation) ? (a.Adult ? 2.5f : 2f) : (a.Adult ? 3.5f : 2.5f),a.FacingLeft && frame < 6);
             if (a.Playing is Toy toy)
             {
                 var toyPos = a.Carrying ? pos + new Vector2(a.FacingLeft ? -21 : 21,-16) : Center(a.Toss);

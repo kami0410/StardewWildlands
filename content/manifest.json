@@ -1,7 +1,7 @@
 {
   "Name": "Stardew Wildlands Art",
   "Author": "Stardew Wildlands",
-  "Version": "1.0.0-rc.3",
+  "Version": "1.0.0-rc.4",
   "Description": "Original wild cat and habitat sprites.",
   "UniqueID": "Wildlands.Art",
   "ContentPackFor": {"UniqueID":"Pathoschild.ContentPatcher","MinimumVersion":"2.0.0"},

@@ -29,7 +29,7 @@ require(tokens("default") == tokens("zh"), "localization parity")
 
 labels = tokens("default")
 require(len({k.casefold() for k in labels}) == len(labels), "ambiguous translation key")
-for group,prefix in [("Activity","ai."),("Meal",""),("Coat",""),("PairResult",""),("Temperament","trait.")]:
+for group,prefix in [("Activity","ai."),("MineRole","job."),("Meal",""),("Coat",""),("PairResult",""),("Temperament","trait.")]:
     domain = "\n".join(path.read_text() for path in Path("src/Core").glob("*.cs"))
     names = re.search(r"enum "+group+r"\s*\{([^}]+)\}",domain).group(1)
     for key in names.split(","):

@@ -18,6 +18,28 @@ public sealed partial class ModEntry
             if (Math.Max(Math.Abs(x), Math.Abs(y)) == r) yield return new(center.X+x, center.Y+y);
     }
 
+    private static bool Dungeon(GameLocation map) => map is MineShaft or VolcanoDungeon;
+    private static bool OnExpedition => Dungeon(Game1.currentLocation) || Expedition.Entrance(Here);
+
+    private static bool Walkable(GameLocation map, Tile t)
+    {
+        var point = new Vector2(t.X,t.Y);
+        if (!Dungeon(map) && !Expedition.Entrance(map.NameOrUniqueName)) return Clear(map,t);
+        // Underground, item placement rules can reject otherwise walkable ground.
+        return map.isTileOnMap(point) && !map.isWaterTile(t.X,t.Y) &&
+               map.isTilePassable(point) && !map.IsTileBlockedBy(point);
+    }
+
+    private bool Occupied(Animal a, Tile t) => state.Animals.Any(b =>
+        b != a && !b.Waiting && b.Map == Here && b.Position == t);
+
+    private void Regroup(Animal a)
+    {
+        Tile? landing = Expedition.Landing(Player, t => Walkable(Game1.currentLocation,t), t => Occupied(a,t));
+        a.Arrive(Here,Player,landing);
+        motion.Remove(a.Id);
+    }
+
     private void Tick(object? sender, OneSecondUpdateTickedEventArgs e)
     {
         if (!Context.IsWorldReady || !Context.IsMainPlayer || locked || !Context.CanPlayerMove ||
@@ -41,6 +63,8 @@ public sealed partial class ModEntry
         }
         if (state.Animals.Count == 0) return;
         if (Here != "Forest" || night) state.EndHunt();
+        var claimedOre = new HashSet<Tile>();
+        var claimedFoes = new HashSet<Monster>();
         foreach (var a in state.Animals)
         {
             if (a.Map != Here && !a.Following && a.Settled && !night && !e.IsMultipleOf(300)) continue;
@@ -48,45 +72,39 @@ public sealed partial class ModEntry
             var from = a.Position;
             var previous = a.Map;
             if (a.Cooldown > 0) a.Cooldown--;
-            if (a.Following && night) a.Recall();
-            if (a.Following && (a.Map != Here || a.Position.Distance(Player) > 12))
+            a.OreMark = null;
+            if (a.PrepareTravel(Here,Dungeon(local),night,Player))
             {
-                a.EndPlay();
-                // Keep companions out of cutscenes, homes and festival maps.
-                if (Here is "Farm" or "Forest" or "Mountain" or "Town" or "Beach" or "BusStop" or "Backwoods" or "Mine" or "Railroad" or "Woods" or "Tunnel" or "Desert" or "IslandSouth"
-                    || local is MineShaft)
-                {
-                    var space = Nearby(Player,3).Where(t => Clear(local,t) && !state.Animals.Any(b => b != a && b.Map == Here && b.Position == t)).Select(t => (Tile?)t).FirstOrDefault();
-                    if (space.HasValue) { a.Position = space.Value; a.Travel = Here; }
-                    else a.Recall();
-                }
-                else a.Recall();
+                Regroup(a);
+                if (a.Waiting) continue;
             }
             if (!a.Following && state.Hunter == a.Id) state.EndHunt();
             var map = a.Map == Here ? local : Game1.getLocationFromName(a.Map);
             if (map == null) { a.Recall(); continue; }
             bool here = map == local;
-            bool Free(Tile t) => Clear(map, t) && !state.Animals.Any(b =>
-                b != a && b.Map == a.Map && b.Position == t && t != a.Anchor);
+            bool Free(Tile t) => (!here || t != Player) && Walkable(map, t) && !state.Animals.Any(b =>
+                b != a && !b.Waiting && b.Map == a.Map && b.Position == t && (a.Following || t != a.Anchor));
 
-            if (!here || !Work(a, map, Free))
+            if (!here || !Work(a, map, Free, claimedOre, claimedFoes))
             {
                 Tile? pride = a.SpeciesId == Species.Lion.Id && a.Settled
                     ? state.Animals.Where(b => b != a && b.SpeciesId == a.SpeciesId && b.Map == a.Map && !b.Following)
                         .OrderBy(b => b.Position.Distance(a.Position)).Select(b => (Tile?)b.Position).FirstOrDefault()
                     : null;
-                a.Think(a.Kind(), here ? Player : null, here && Fish && Current == a, night, Free, random, pride);
+                a.Think(a.Kind(), here ? Player : null, here && Fish && Current == a, night && !a.Following, Free, random, pride);
                 // Two walking steps per second keep a follower closer to the running farmer.
                 if (a.Action == Activity.Follow && a.Position.Distance(Player) >= 3)
                     a.Think(a.Kind(), Player, false, false, Free, random);
             }
+            if (a.OreMark != null && a.Action == Activity.Rest) a.Action = Activity.Scout;
             Animate(a, previous, from);
         }
         if (e.IsMultipleOf(600) && Here == "Farm") Survey();
         Sync();
     }
 
-    private bool Work(Animal a, GameLocation map, Func<Tile,bool> free)
+    private bool Work(Animal a, GameLocation map, Func<Tile,bool> free,
+        HashSet<Tile> claimedOre, HashSet<Monster> claimedFoes)
     {
         if (a.Playing.HasValue)
         {
@@ -94,6 +112,15 @@ public sealed partial class ModEntry
             if (result is PlayResult.Returned or PlayResult.Bonus or PlayResult.Practice or PlayResult.Expired)
                 Game1.addHUDMessage(new HUDMessage(NameOf(a) + "  " + Tr("play." + result),HUDMessage.newQuest_type));
             return true;
+        }
+        if (Dungeon(map) && a.ReadyFor(MineRole.Scout))
+        {
+            string? ObjectAt(Tile t) => map.objects.TryGetValue(new Vector2(t.X,t.Y),out var obj) &&
+                obj.IsBreakableStone() ? obj.QualifiedItemId : null;
+            a.OreMark = Expedition.NearestOre(Player,6+a.Bond/4,t => Walkable(map,t),ObjectAt,claimedOre);
+            if (a.OreMark is Tile mark) claimedOre.Add(mark);
+            // A scout keeps following while pointing out ore.
+            return false;
         }
         if (!a.CanWork) return false;
         if (state.Hunter == a.Id && state.Quarry is Tile prey && Here == "Forest")
@@ -111,10 +138,9 @@ public sealed partial class ModEntry
             }
             return true;
         }
-        if (!config.Guard || map is not MineShaft) return false;
-        var foe = map.characters.OfType<Monster>()
-            .Where(m => (m is GreenSlime or Bat) && m.Health > 0 && At(m).Distance(Player) <= a.Kind().GuardRange)
-            .MinBy(m => At(m).Distance(a.Position));
+        if (!config.Guard || !Dungeon(map) || !a.ReadyFor(MineRole.Guard)) return false;
+        var threats = map.characters.OfType<Monster>().Where(m => (m is GreenSlime or Bat) && m.Health > 0);
+        var foe = Expedition.Threat(a,Player,threats,At,claimedFoes);
         if (foe == null) return false;
         if (a.Pursue(At(foe), Activity.Guard, free))
         {

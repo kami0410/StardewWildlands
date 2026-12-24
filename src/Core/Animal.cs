@@ -12,7 +12,7 @@ public record struct Tile(int X, int Y)
     }
 }
 
-public enum Activity { Rest, Roam, Retreat, Approach, Follow, Return, Sleep, Eat, Hunt, Guard, Social, Fetch, Carry }
+public enum Activity { Rest, Roam, Retreat, Approach, Follow, Return, Sleep, Eat, Hunt, Guard, Social, Fetch, Carry, Waiting, Scout }
 public enum Meal { TooFar, WrongFood, AlreadyFed, Fed, Tamed }
 
 public sealed partial class Animal
@@ -40,6 +40,8 @@ public sealed partial class Animal
         int elapsed = day - Day;
         Energy = Math.Min(100, Energy + (Fullness >= 30 ? species.Recovery : 20) * elapsed);
         EndPlay();
+        Waiting = false;
+        OreMark = null;
         Travel = null;
         Cooldown = 0;
         Age += elapsed;
@@ -67,6 +69,8 @@ public sealed partial class Animal
     {
         if (!Tame || !clear(tile)) return false;
         EndPlay();
+        Waiting = false;
+        OreMark = null;
         Travel = null;
         Anchor = Position = tile;
         Settled = true;

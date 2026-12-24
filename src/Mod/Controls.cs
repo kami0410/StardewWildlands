@@ -9,7 +9,7 @@ namespace StardewWildlands;
 
 public sealed partial class ModEntry
 {
-    private enum Command { Feed, Pet, Home, Improve, Breed, Follow, Hunt, Play, Recall, Name }
+    private enum Command { Feed, Pet, Home, Improve, Breed, Follow, Hunt, Play, Recall, Name, Rally }
 
     private Rectangle Paw => new(Math.Clamp(config.PawX,0,Math.Max(0,Game1.uiViewport.Width-52)),
         Math.Clamp(config.PawY,0,Math.Max(0,Game1.uiViewport.Height-52)),52,52);
@@ -31,7 +31,7 @@ public sealed partial class ModEntry
             var cursor = e.Button == SButton.MouseRight ? e.Cursor.Tile : e.Cursor.GrabTile;
             var at = new Tile((int)cursor.X,(int)cursor.Y);
             if (Player.Distance(at) > 2) return;
-            var target = state.Animals.FirstOrDefault(a => a.Map == Here && a.Position == at)
+            var target = state.Animals.FirstOrDefault(a => !a.Waiting && a.Map == Here && a.Position == at)
                 ?? state.Animals.FirstOrDefault(a => Here == "Farm" && a.Settled && a.Anchor == at);
             var map = Game1.currentLocation;
             if (target == null || !Clear(map,at) || map.isActionableTile(at.X,at.Y,Game1.player) ||
@@ -116,13 +116,18 @@ public sealed partial class ModEntry
                     TeamResult.Full => "teamFull", _ => "unavailable"
                 });
                 break;
+            case Command.Rally:
+                if (!OnExpedition) return;
+                foreach (var member in state.Animals.Where(m => m.Following)) Regroup(member);
+                Say("rallyDone");
+                break;
             case Command.Recall:
                 foreach (var member in state.Animals.Where(m => m.Following)) member.Recall();
                 state.EndHunt();
                 Say("allHome");
                 break;
             case Command.Play:
-                bool ok = Game1.timeOfDay < 2100 && Game1.currentLocation.IsOutdoors &&
+                bool ok = !OnExpedition && Game1.timeOfDay < 2100 && Game1.currentLocation.IsOutdoors &&
                     state.TossToys(Here, Player, t => Clear(Game1.currentLocation,t));
                 Say(ok ? "toss" : "noToss");
                 break;
@@ -136,7 +141,7 @@ public sealed partial class ModEntry
                     state.StartHunt(a, site.Value) ? "hunt" : "noHunt");
                 break;
             case Command.Feed:
-                if (Here != a.Map) { Say("differentMap"); return; }
+                if (Here != a.Map || a.Waiting) { Say("differentMap"); return; }
                 var meal = a.Feed(a.Kind(), Player, Fish);
                 if (meal is Meal.Fed or Meal.Tamed) Game1.player.reduceActiveItemByOne();
                 Say(meal.ToString());
