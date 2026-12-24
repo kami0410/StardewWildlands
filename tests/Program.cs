@@ -167,20 +167,20 @@ Test("Refuses incompatible versions and duplicate identifiers", a =>
     a.Version=5;
     try { Reserve.Migrate(a); Check(false); } catch (InvalidDataException) {}
     var r=PairOfAdults();
-    r.Schema=3;
+    r.Schema=99;
     Check(!r.Valid());
-    r.Schema=2;
+    r.Schema=3;
     r.Animals[1].Id=1;
     Check(!r.Valid());
 });
 Test("One discovery at a time with five day interval", a =>
 {
     var r=new Reserve();
-    var first=r.Discover(1,origin)!;
-    Check(!r.CanDiscover(10));
+    var first=r.Discover(1,origin,tiger)!;
+    Check(!r.CanDiscover(10,tiger));
     first.Trust=100;
     r.Place(first,origin,_=>true);
-    Check(!r.CanDiscover(5) && r.Discover(6,far)!.Female!=first.Female);
+    Check(!r.CanDiscover(5,tiger) && r.Discover(6,far,tiger)!.Female!=first.Female);
 });
 Test("Flood fill excludes disconnected habitat", a =>
 {
@@ -215,10 +215,10 @@ Test("Pregnancy survives reload and delivers only once", a =>
 {
     var r=PairOfAdults();
     Check(r.Pair(r.Animals[1])==PairResult.Ready);
-    Check(r.Slots==5 && r.Pair(r.Animals[0])==PairResult.Resting);
+    Check(r.SlotsFor(tiger)==5 && r.Pair(r.Animals[0])==PairResult.Resting);
     r=JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(r))!;
     Check(r.Valid() && r.Dawn(24,random)==0 && r.Dawn(25,random)==1);
-    Check(r.Dawn(25,random)==0 && r.Slots==5 && r.Valid());
+    Check(r.Dawn(25,random)==0 && r.SlotsFor(tiger)==5 && r.Valid());
     var cub=r.Animals.Last();
     Check(cub.Mother==1 && cub.Father==2 && cub.Age==0 && cub.Tame && cub.Settled);
 });
@@ -234,7 +234,7 @@ Test("Capacity reserves unborn cub slot", a =>
 {
     var r=PairOfAdults();
     for (int i=3;i<=7;i++) r.Animals.Add(new Animal{Id=i});
-    Check(r.Pair(r.Animals[0])==PairResult.Ready && r.Slots==0);
+    Check(r.Pair(r.Animals[0])==PairResult.Ready && r.SlotsFor(tiger)==0);
     Check(r.Pair(r.Animals[1])==PairResult.Capacity);
     Check(r.Dawn(25,random)==1 && r.Animals.Count==8 && r.Valid());
 });
@@ -351,5 +351,105 @@ Test("Curious and shy animals use different thresholds", a =>
     a.Position=origin;
     Think(a,new Tile(38,17),true);
     Check(a.Action==Activity.Approach);
+});
+Test("All seven species are independently discoverable at the listed times", a =>
+{
+    var r=new Reserve();
+    foreach(var s in Species.All)
+    {
+        Check(Species.Encounter(s.Habitat,s.Start)==s && Species.Encounter(s.Habitat,s.End)!=s);
+        var wild=r.Discover(1,origin,s)!;
+        Check(wild.Map==s.Habitat && wild.Kind()==s && !r.CanDiscover(1,s));
+        Check(wild.Feed(s,near,true)==Meal.Fed && wild.Trust==s.TrustPerMeal);
+    }
+    Check(r.Valid() && r.Animals.Count==7);
+});
+Test("No cross-species mating or parent substitution", a =>
+{
+    var r=PairOfAdults();
+    r.Animals[1].SpeciesId=Species.Leopard.Id;
+    Check(r.Pair(r.Animals[0])==PairResult.NoMate);
+    r.Animals[0].Mate=2;
+    r.Animals[0].Due=25;
+    Check(!r.Valid());
+});
+Test("Every species can produce same-species cubs at its own gestation", a =>
+{
+    foreach(var s in Species.All)
+    {
+        var r=PairOfAdults();
+        foreach(var t in r.Animals)
+        {
+            t.SpeciesId=s.Id;
+            t.Age=s.AdultDays-1;
+            Check(!t.Adult);
+            t.Age++;
+        }
+        Check(r.Pair(r.Animals[0])==PairResult.Ready);
+        Check(r.Dawn(19+s.Gestation,random)==0 && r.Dawn(20+s.Gestation,random)==1);
+        Check(r.Animals.Last().SpeciesId==s.Id && r.Valid());
+    }
+});
+Test("A full reserve of tigers leaves room for the other cats", a =>
+{
+    var r=PairOfAdults();
+    for (int i=3;i<=8;i++) r.Animals.Add(new Animal{ Id=i });
+    Check(r.SlotsFor(tiger)==0 && r.Discover(20,near,Species.Snow)!=null && r.Valid());
+});
+Test("V2 migration preserves names, dates and pregnancy", a =>
+{
+    var r=PairOfAdults();
+    r.Schema=2;
+    r.Animals[0].Nickname="山岚";
+    r.Pair(r.Animals[0]);
+    var old=JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(r))!;
+    var converted=Reserve.Upgrade(old);
+    Check(converted.Valid() && converted.Animals[0].Nickname=="山岚" && converted.Dawn(25,random)==1);
+    try { Reserve.Upgrade(converted); Check(false); } catch(InvalidDataException) {}
+});
+Test("Lion moves towards pride while tiger remains independent", a =>
+{
+    a.Trust=100;
+    a.SetHome(origin,_=>true);
+    a.SpeciesId="lion";
+    a.Think(a.Kind(),null,false,false,_=>true,random,far);
+    Check(a.Action==Activity.Social && a.Position.Distance(far)==4);
+    a.SpeciesId="tiger";
+    a.Think(a.Kind(),null,false,false,_=>true,random,far);
+    Check(a.Action!=Activity.Social);
+});
+Test("Cheetah sprint respects each intermediate tile", a =>
+{
+    var c=PairOfAdults().Animals[0];
+    c.SpeciesId="cheetah";
+    c.Position=origin;
+    c.Following=true;
+    c.Pursue(far,Activity.Hunt,_=>true);
+    Check(c.Position.X==origin.X+2);
+    c.Position=origin;
+    c.Pursue(far,Activity.Hunt,t=>t.X!=31);
+    Check(c.Position.X<=30);
+});
+Test("Snow leopard recovers overnight and jaguar spends extra on strikes", a =>
+{
+    var s=PairOfAdults().Animals[0];
+    s.SpeciesId="snow";
+    s.Energy=0;
+    s.Advance(s.Kind(),21);
+    Check(s.Energy==85 && s.Fullness==65);
+    s.SpeciesId="jaguar";
+    s.Age=17;
+    s.Following=true;
+    Check(s.Spend() && s.Energy==71);
+});
+Test("Sprite rows separate species, cubs, mane and equipment", a =>
+{
+    var rows=new HashSet<int>();
+    foreach(var species in Species.All)
+    foreach(bool adult in new[]{false,true})
+    foreach(bool female in new[]{false,true})
+    foreach(var fur in Enum.GetValues<Coat>())
+        rows.Add(species.ArtRow(adult,female,fur));
+    Check(rows.SetEquals(Enumerable.Range(0,60)));
 });
 Console.WriteLine($"{passes} scenarios passed.");

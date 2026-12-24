@@ -24,15 +24,17 @@ public sealed partial class ModEntry
             Game1.eventUp || !Game1.shouldTimePass()) return;
         bool night = Game1.timeOfDay >= 2100;
         var local = Game1.currentLocation;
-        if (!night && Here == "Forest" && state.CanDiscover(Today))
+        if (Species.Encounter(Here,Game1.timeOfDay) is Species kind && state.CanDiscover(Today, kind))
         {
-            var candidates = from y in Enumerable.Range(17, 10)
-                             from x in Enumerable.Range(33, 14)
-                             select new Tile(x, y);
+            var candidates = kind == Species.Tiger
+                ? from y in Enumerable.Range(17, 10)
+                  from x in Enumerable.Range(33, 14)
+                  select new Tile(x, y)
+                : Nearby(Player, 9).Where(t => t.Distance(Player) >= 4);
             foreach (var spot in candidates)
             {
                 if (!Clear(local,spot) || spot.Neighbors().Count(t => Clear(local,t)) < 3) continue;
-                selected = state.Discover(Today,spot)!.Id;
+                selected = state.Discover(Today,spot,kind)!.Id;
                 Say("found");
                 break;
             }
@@ -41,6 +43,8 @@ public sealed partial class ModEntry
         if (Here != "Forest" || night) state.Quarry = null;
         foreach (var a in state.Animals)
         {
+            if (a.Map != Here && !a.Following && a.Settled && !night && !e.IsMultipleOf(300)) continue;
+            if (night && !a.Following && a.Action == Activity.Sleep) continue;
             var from = a.Position;
             var previous = a.Map;
             if (a.Cooldown > 0) a.Cooldown--;
@@ -48,7 +52,7 @@ public sealed partial class ModEntry
             if (a.Following && (a.Map != Here || a.Position.Distance(Player) > 12))
             {
                 // Keep companions out of cutscenes, homes and festival maps.
-                if (Here is "Farm" or "Forest" or "Mountain" or "Town" or "Beach" or "BusStop" or "Backwoods" or "Mine" or "Railroad" or "Woods" or "Tunnel"
+                if (Here is "Farm" or "Forest" or "Mountain" or "Town" or "Beach" or "BusStop" or "Backwoods" or "Mine" or "Railroad" or "Woods" or "Tunnel" or "Desert" or "IslandSouth"
                     || local is MineShaft)
                 {
                     var space = Nearby(Player,3).Where(t => Clear(local,t)).Select(t => (Tile?)t).FirstOrDefault();
@@ -65,10 +69,14 @@ public sealed partial class ModEntry
 
             if (!here || !Work(a, map, Free))
             {
-                a.Think(Tiger, here ? Player : null, here && Fish && Current == a, night, Free, random);
+                Tile? pride = a.SpeciesId == Species.Lion.Id && a.Settled
+                    ? state.Animals.Where(b => b != a && b.SpeciesId == a.SpeciesId && b.Map == a.Map && !b.Following)
+                        .OrderBy(b => b.Position.Distance(a.Position)).Select(b => (Tile?)b.Position).FirstOrDefault()
+                    : null;
+                a.Think(a.Kind(), here ? Player : null, here && Fish && Current == a, night, Free, random, pride);
                 // Two walking steps per second keep a follower closer to the running farmer.
                 if (a.Action == Activity.Follow && a.Position.Distance(Player) >= 3)
-                    a.Think(Tiger, Player, false, false, Free, random);
+                    a.Think(a.Kind(), Player, false, false, Free, random);
             }
             Animate(a, previous, from);
         }
@@ -96,14 +104,15 @@ public sealed partial class ModEntry
         }
         if (!config.Guard || map is not MineShaft) return false;
         var foe = map.characters.OfType<Monster>()
-            .Where(m => m is GreenSlime or Bat && m.Health > 0 && At(m).Distance(Player) <= 5)
+            .Where(m => (m is GreenSlime or Bat) && m.Health > 0 && At(m).Distance(Player) <= a.Kind().GuardRange)
             .MinBy(m => At(m).Distance(a.Position));
         if (foe == null) return false;
         if (a.Pursue(At(foe), Activity.Guard, free))
         {
             var point = foe.GetBoundingBox().Center;
             var hit = new Rectangle(point.X-2,point.Y-2,4,4);
-            if (map.damageMonster(hit, 5+a.Rank*2, 9+a.Rank*2, false, Game1.player)) a.Spend();
+            int bonus = a.Rank * 2 + a.Kind().Power;
+            if (map.damageMonster(hit, 5+bonus, 9+bonus, false, Game1.player)) a.Spend();
         }
         return true;
     }

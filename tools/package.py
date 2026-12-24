@@ -19,10 +19,10 @@ pack = read("content/manifest.json")
 require(mod["Version"] == pack["Version"] == version, "manifest version")
 require(pack["UniqueID"] in [d["UniqueID"] for d in mod["Dependencies"]], "CP dependency")
 change = read("content/content.json")["Changes"][0]
-require(change["Target"] == "Mods/" + mod["UniqueID"] + "/Tiger", "asset key")
+require(change["Target"] == "Mods/" + mod["UniqueID"] + "/Cats", "asset key")
 art = Path("content", change["FromFile"])
 data = art.read_bytes()
-require(data[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",data[16:24]) == (400,288), "atlas")
+require(data[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",data[16:24]) == (400,1952), "atlas")
 def tokens(locale):
     return {k:sorted(re.findall(r"\{\{.*?\}\}",v)) for k,v in read(f"src/Mod/i18n/{locale}.json").items()}
 require(tokens("default") == tokens("zh"), "localization parity")

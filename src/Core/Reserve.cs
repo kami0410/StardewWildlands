@@ -35,10 +35,10 @@ public sealed partial class Animal
     public int White { get; set; } = 1;
     public int Gold { get; set; } = 1;
     public Coat Fur => (Coat)((White == 2 ? 1 : 0) + (Gold == 2 ? 2 : 0));
-    public bool Adult => Age >= Species.Tiger.AdultDays;
-    public bool Equipped => Post && Bedding && Area >= 16;
+    public bool Adult => Age >= Kind().AdultDays;
+    public bool Equipped => Post && Bedding && Area >= Kind().MinimumArea;
     public bool Fit => Adult && Settled && !Following && Fullness >= 60 && Tame;
-    public bool CanWork => Adult && Following && Settled && Fullness >= 20 && Energy >= 10 && Cooldown == 0;
+    public bool CanWork => Adult && Following && Settled && Fullness >= 20 && Energy >= Kind().Cost && Cooldown == 0;
     public int Rank => Math.Min(5, Skill / 5);
 
     public void Recall()
@@ -61,7 +61,9 @@ public sealed partial class Animal
     {
         if (!CanWork || task is not (Activity.Guard or Activity.Hunt)) return false;
         Action = task;
-        if (Position.Distance(target) > 1) Move(FindStep(target, 1, clear));
+        int steps = task == Activity.Hunt ? Kind().Pursuit : 1;
+        for (int i = 0; i < steps && Position.Distance(target) > 1; i++)
+            Move(FindStep(target, 1, clear));
         return Position.Distance(target) <= 1;
     }
 
@@ -69,7 +71,7 @@ public sealed partial class Animal
     {
         if (!CanWork) return false;
         Cooldown = 3;
-        Energy -= 10;
+        Energy -= Kind().Cost;
         Skill = Math.Min(25, Skill + 1);
         return true;
     }
@@ -78,14 +80,23 @@ public sealed partial class Animal
 public sealed class Reserve
 {
     public const int Limit = 8;
-    public int Schema { get; set; } = 2;
+    public int Schema { get; set; } = 3;
     public long Revision { get; set; }
     public List<Animal> Animals { get; set; } = new();
     public int HuntDay { get; set; } = -1;
     public Tile? Quarry { get; set; }
     public int HuntTime { get; set; }
-    public int Founders => Animals.Count(a => a.Mother == 0);
-    public int Slots => Limit - Animals.Count - Animals.Count(a => a.Due > 0);
+    public int SlotsFor(Species s) => Limit - Animals.Where(a => a.SpeciesId == s.Id)
+        .Sum(a => a.Due > 0 ? 2 : 1);
+
+    public static Reserve Upgrade(Reserve old)
+    {
+        if (old.Schema != 2 || old.Animals.Any(a => a.SpeciesId != Species.Tiger.Id))
+            throw new InvalidDataException("Unsupported v2 save");
+        old.Schema = 3;
+        if (!old.Valid()) throw new InvalidDataException("Invalid v2 reserve");
+        return old;
+    }
 
     public static Reserve Migrate(Animal? old)
     {
@@ -102,28 +113,36 @@ public sealed class Reserve
 
     public bool Valid()
     {
-        if (Schema != 2 || Animals == null || Animals.Count > Limit ||
-            Animals.Any(a => a == null || a.Version != 1 || a.SpeciesId != Species.Tiger.Id ||
+        if (Schema != 3 || Animals == null || Animals.Count > Limit * Species.All.Count ||
+            Animals.Any(a => a == null || a.Version != 1 || !Species.All.Any(s => s.Id == a.SpeciesId) ||
                 a.Id <= 0 || !Enum.IsDefined(a.Nature) || a.Nickname == null || a.Nickname.Length > 12 ||
                 a.White is < 0 or > 2 || a.Gold is < 0 or > 2 ||
                 a.Trust is < 0 or > 100 || a.Fullness is < 0 or > 100 ||
                 a.Energy is < 0 or > 100 || a.Age < 0 || a.Skill is < 0 or > 25 ||
                 a.Settled && !a.Tame || a.Following && !a.Settled)) return false;
         var ids = Animals.Select(a => a.Id).ToHashSet();
-        return Slots >= 0 && ids.Count == Animals.Count && Animals.Count(a => a.Following) <= 1 &&
-            Animals.All(a => (a.Due == 0 || (a.Female && ids.Contains(a.Mate) && a.Mate != a.Id)) &&
+        bool Same(Animal a, int id) => Animals.Any(b => b.Id == id && b.SpeciesId == a.SpeciesId);
+        return Species.All.All(s => SlotsFor(s) >= 0) && ids.Count == Animals.Count && Animals.Count(a => a.Following) <= 1 &&
+            Animals.All(a => (a.Due == 0 || (a.Female && Same(a, a.Mate) && a.Mate != a.Id)) &&
             (a.Mother == 0 && a.Father == 0 || a.Mother < a.Id && a.Father < a.Id &&
-            ids.Contains(a.Mother) && ids.Contains(a.Father) && a.Mother != a.Father));
+            Same(a, a.Mother) && Same(a, a.Father) && a.Mother != a.Father));
     }
 
-    public bool CanDiscover(int day) => Founders < 4 && Slots > 0 && Animals.All(a => a.Settled) &&
-        Animals.Where(a => a.Mother == 0).All(a => day - (a.Day - a.Age) >= 5);
-
-    public Animal? Discover(int day, Tile at)
+    public bool CanDiscover(int day, Species species)
     {
-        if (!CanDiscover(day)) return null;
-        var a = new Animal { Id = NextId(), Female = Founders % 2 == 0, Position = at, Anchor = at,
-            Day = day, Nature = (Temperament)Founders, White = Founders == 2 ? 2 : 1, Gold = Founders == 3 ? 2 : 1 };
+        var family = Animals.Where(a => a.SpeciesId == species.Id);
+        var wild = family.Where(a => a.Mother == 0).ToArray();
+        return wild.Length < 4 && SlotsFor(species) > 0 && family.All(a => a.Settled) &&
+            wild.All(a => day - (a.Day - a.Age) >= species.DiscoveryGap);
+    }
+
+    public Animal? Discover(int day, Tile at, Species species)
+    {
+        if (!CanDiscover(day, species)) return null;
+        int index = Animals.Count(a => a.Mother == 0 && a.SpeciesId == species.Id);
+        var a = new Animal { Id = NextId(), SpeciesId = species.Id, Female = index % 2 == 0,
+            Position = at, Anchor = at, Day = day, Nature = (Temperament)index,
+            White = index == 2 ? 2 : 1, Gold = index == 3 ? 2 : 1 };
         Animals.Add(a);
         return a;
     }
@@ -190,12 +209,12 @@ public sealed class Reserve
 
     public PairResult Pair(Animal a)
     {
-        if (Slots <= 0) return PairResult.Capacity;
+        if (SlotsFor(a.Kind()) <= 0) return PairResult.Capacity;
         if (!a.Fit) return PairResult.Condition;
         if (!a.Equipped) return PairResult.Habitat;
         if (a.RestUntil > a.Day || a.Due > 0) return PairResult.Resting;
         var reason = PairResult.NoMate;
-        foreach (var b in Animals.Where(t => t.Female != a.Female && t.Settled &&
+        foreach (var b in Animals.Where(t => t.SpeciesId == a.SpeciesId && t.Female != a.Female && t.Settled &&
                  t.Anchor.Distance(a.Anchor) <= 12).OrderBy(t => t.Anchor.Distance(a.Anchor)))
         {
             if (Family(a).Overlaps(Family(b))) { reason = PairResult.Related; continue; }
@@ -204,7 +223,7 @@ public sealed class Reserve
             if (b.RestUntil > a.Day || b.Due > 0) { reason = PairResult.Resting; continue; }
             var mother = a.Female ? a : b;
             mother.Mate = a.Female ? b.Id : a.Id;
-            mother.Due = a.Day + (a.Enclosed && b.Enclosed ? 4 : 5);
+            mother.Due = a.Day + a.Kind().Gestation - (a.Enclosed && b.Enclosed ? 1 : 0);
             a.RestUntil = b.RestUntil = a.Day + 12;
             return PairResult.Ready;
         }
@@ -217,11 +236,11 @@ public sealed class Reserve
     public int Dawn(int day, Random rng)
     {
         int before = Animals.Count;
-        foreach (var a in Animals) a.Advance(Species.Tiger, day);
+        foreach (var a in Animals) a.Advance(a.Kind(), day);
         foreach (var mother in Animals.Where(t => t.Due > 0 && t.Due <= day).ToArray())
         {
             var father = Animals.Single(t => t.Id == mother.Mate);
-            Animals.Add(new Animal { Id = NextId(), Day = day, Age = day - mother.Due, Settled = true,
+            Animals.Add(new Animal { Id = NextId(), SpeciesId = mother.SpeciesId, Day = day, Age = day - mother.Due, Settled = true,
                 Trust = 100, Position = mother.Anchor, Anchor = mother.Anchor, Female = rng.Next(2) == 0,
                 Mother = mother.Id, Father = father.Id, Nature = (Temperament)rng.Next(4), White = Inherit(mother.White, father.White, rng),
                 Gold = Inherit(mother.Gold, father.Gold, rng) });

@@ -1,6 +1,6 @@
 {
   "Format": "2.0.0",
   "Changes": [
-    {"Action":"Load","Target":"Mods/Wildlands.Wildlife/Tiger","FromFile":"assets/tiger.png"}
+    {"Action":"Load","Target":"Mods/Wildlands.Wildlife/Cats","FromFile":"assets/cats.png"}
   ]
 }

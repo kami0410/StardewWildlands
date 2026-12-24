@@ -2,20 +2,20 @@
 
 ## 依赖与边界
 
-- Core 只处理格子、动物、谱系和玩法规则，依赖 .NET 6。Species 记录定义物种参数。繁育、成年阈值、毛色表达和捕猎奖励仍需在增加第二物种前抽取为策略。
-- ModEntry 处理存档和消息，Controls 连接输入与背包，Simulation 查询真实地图和怪物，Presentation 负责动画与手册。Content Patcher 用 Load 提供 Mods/Wildlands.Wildlife/Tiger。独立渲染对象没有 FarmAnimal 或 NPC 实例，不注入原版动物、建筑或怪物存档。
+- Core 只处理格子、动物、谱系和玩法规则，依赖 .NET 6。Species 记录定义物种参数。物种表见 Species.cs，稳定 ID 绑定出没时段、地图、成年、消耗、产期、活动范围与图集行。
+- ModEntry 处理存档和消息，Controls 连接输入与背包，Simulation 查询真实地图和怪物，Presentation 负责动画与手册。Content Patcher 用 Load 提供 Mods/Wildlands.Wildlife/Cats。独立渲染对象没有 FarmAnimal 或 NPC 实例，不注入原版动物、建筑或怪物存档。
 - 仅主机修改完整状态。在线客机按 Revision 接收同模组且来源为主机的完整快照。每秒补发，菜单和过场可能延迟。抚摸请求仅传 Id 与 Day，主机从消息获取身份，检查在线农夫、日期、地图、距离、驯化及 PetDay。客机不提交背包变更。退出到标题清空状态和插值缓存。独立客户端联机仍需实测，未支持分屏。
-- 1.0 首次读档优先读取 reserve-v2。仅缺失时才读 tiger-v1 并迁移为 1 号雌虎，默认双杂合。保留年龄、信任、饱食及窝，随行状态会复位。次日恢复、成长和分娩按 DaysPlayed 处理。Saving 只写 v2，保留旧记录。读档异常、未知 schema 或不合法谱系停写。回退应恢复备份，旧格式不会获得后续进度。
+- RC2 优先读取 reserve-v3，缺失时验证并升级 reserve-v2。两者都缺失时才读 tiger-v1 并迁移为 1 号雌虎，默认双杂合。保留年龄、信任、饱食及窝，随行状态会复位。次日恢复、成长和分娩按 DaysPlayed 处理。Saving 只写 v3，保留旧记录。读档异常、未知 schema 或不合法谱系停写。回退应恢复备份，旧格式不会获得后续进度。
 
 ## 行为与生态
 
-每秒一次模拟，暂停、主机无法移动和剧情中停止。夜间回窝优先。白天随行虎优先追猎或护卫，常规状态按随行、越界回窝、退避、趋食、漫游或休息排序。四邻域广度优先搜索每次约 128 格，使用 isTileOnMap、CanItemBePlacedHere 和 isWaterTile 判断。距离按两轴差的最大值。过远或跨图时在主机附近三格内搜索，失败则归巢。支持 Farm、Forest、Mountain、Town、Beach、BusStop、Backwoods、Mine、Railroad、Woods、Tunnel 和 MineShaft。矿井攻击仅选择 GreenSlime、Bat，调用 damageMonster 的小范围命中框，重叠怪物可能同时受到伤害。追猎对象为模组自己的鹌鹑，不操作原版环境小动物。
+每秒一次模拟，暂停、主机无法移动和剧情中停止。夜间回窝优先。白天随行伙伴优先追猎或护卫，常规状态按随行、越界回窝、退避、趋食、漫游或休息排序。四邻域广度优先搜索每次约 128 格，使用 isTileOnMap、CanItemBePlacedHere 和 isWaterTile 判断。距离按两轴差的最大值。过远或跨图时在主机附近三格内搜索，失败则归巢。支持 Farm、Forest、Mountain、Town、Beach、BusStop、Backwoods、Mine、Railroad、Woods、Tunnel、IslandSouth、Desert 和 MineShaft。矿井攻击仅选择 GreenSlime、Bat，调用 damageMonster 的小范围命中框，重叠怪物可能同时受到伤害。追猎对象为模组自己的鹌鹑，不操作原版环境小动物。
 
 面积调查在五乘五区域内做连通搜索。围场另行检查半径八格内的原版 Fence 与门，避免将树木和建筑误计为围栏。每次配对重新评估。记录永久整数 ID，亲本编号小于子代，倒序遍历祖先，存在共同祖先即禁止配对。怀孕即时预留名额，分娩后清空配偶与到期日。白色和金色基因独立分离，双杂合亲本后代四种表型比例预期 9∶3∶3∶1。出生时生成基因，固定写入存档。
 
 ## 图集
 
-原创网格见 tools/art.py。400×288 PNG，40×32 单帧，脚点 (20,27)。行 0–3 为四种成年毛色，4–7 为幼虎。列 0–5 为待机、侧行两帧、闭眼、睡眠和窝，6–9 为正面和背面两组步行。第九行放抓柱、软垫、鹌鹑及选中标记。左右镜像，700 毫秒插值。RenderedWorld 叠加绘制存在世界遮挡限制。RenderedHud 使用游戏字体绘制双语手册。
+原创网格见 tools/art.py。400×1952 PNG，40×32 单帧，脚点 (20,27)。行 0–3 为四种成年毛色，4–7 为幼虎。列 0–5 为待机、侧行两帧、闭眼、睡眠和窝，6–9 为正面和背面两组步行。行 8–55 依次为花豹、雪豹、狮子、美洲豹、猎豹、美洲狮，每种八行。行 56–59 用于成年雄狮。行 60 放抓柱、软垫、鹌鹑及选中标记。左右镜像，700 毫秒插值。RenderedWorld 叠加绘制存在世界遮挡限制。RenderedHud 使用游戏字体绘制双语手册。
 
 ## 上游依据
 

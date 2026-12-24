@@ -1,8 +1,8 @@
 {
   "Name": "Stardew Wildlands",
   "Author": "Stardew Wildlands",
-  "Version": "1.0.0-rc.1",
-  "Description": "Find and befriend a wild tiger in Cindersap Forest.",
+  "Version": "1.0.0-rc.2",
+  "Description": "Track, raise and travel with seven species of wild cats.",
   "UniqueID": "Wildlands.Wildlife",
   "EntryDll": "StardewWildlands.dll",
   "MinimumApiVersion": "4.4.0",

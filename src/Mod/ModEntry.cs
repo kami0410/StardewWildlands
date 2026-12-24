@@ -8,9 +8,9 @@ namespace StardewWildlands;
 
 public sealed partial class ModEntry : Mod
 {
-    private const string Key = "reserve-v2";
-    private const string Texture = "Mods/Wildlands.Wildlife/Tiger";
-    private static readonly Species Tiger = Species.Tiger;
+    private const string Key = "reserve-v3";
+    private const string Texture = "Mods/Wildlands.Wildlife/Cats";
+    private bool sightings;
     private readonly Random random = new();
     private Reserve state = new();
     private ModConfig config = new();
@@ -32,7 +32,7 @@ public sealed partial class ModEntry : Mod
     public override void Entry(IModHelper helper)
     {
         config = helper.ReadConfig<ModConfig>();
-        helper.ConsoleCommands.Add("wildlands_name", "Name the selected tame tiger. Omit the name to reset.", (_, args) =>
+        helper.ConsoleCommands.Add("wildlands_name", "Name the selected tame cat. Omit the name to reset.", (_, args) =>
         {
             if (!Context.IsWorldReady || !Context.IsMainPlayer || locked || Current is not Animal animal ||
                 !animal.Rename(string.Join(" ",args)))
@@ -49,7 +49,7 @@ public sealed partial class ModEntry : Mod
             state = new();
             motion.Clear();
             selected = 0;
-            locked = journal = false;
+            locked = journal = sightings = false;
         };
         events.GameLoop.SaveLoaded += (_, _) =>
         {
@@ -57,7 +57,8 @@ public sealed partial class ModEntry : Mod
             try
             {
                 state = Helper.Data.ReadSaveData<Reserve>(Key) ??
-                    Reserve.Migrate(Helper.Data.ReadSaveData<Animal>("tiger-v1"));
+                    (Helper.Data.ReadSaveData<Reserve>("reserve-v2") is Reserve old
+                    ? Reserve.Upgrade(old) : Reserve.Migrate(Helper.Data.ReadSaveData<Animal>("tiger-v1")));
                 if (!state.Valid()) throw new InvalidDataException("Unsupported or malformed reserve.");
             }
             catch (Exception ex)
@@ -129,7 +130,8 @@ public sealed partial class ModEntry : Mod
 
     private string Tr(string key) => Helper.Translation.Get(key);
     private void Say(string key) => Game1.addHUDMessage(new HUDMessage(
-        Helper.Translation.Get(key, new { statusKey = config.Status, homeKey = config.Home, feedKey = config.Feed,
+        Helper.Translation.Get(key, new { species = Current == null ? "" : Tr("species." + Current.SpeciesId),
+            area = Current?.Kind().MinimumArea, statusKey = config.Status, homeKey = config.Home, feedKey = config.Feed,
             followKey = config.Follow, trust = Current?.Trust, food = Current?.Fullness,
             age = Current?.Age, x = Current?.Position.X, y = Current?.Position.Y }), HUDMessage.newQuest_type));
 }

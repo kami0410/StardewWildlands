@@ -1,50 +1,62 @@
 # Stardew Wildlands · 星露谷：荒野生灵
 
-**1.0.0-rc.1 · 老虎篇**　候选测试版，尚未完成游戏内验收。请使用备份存档。
+**1.0.0-rc.2 · 大型猫科篇**　含七种可驯养动物，尚未完成游戏内验收。请使用备份存档。
 
-![原创虎群、动作与栖息地像素图集](content/assets/tiger.png)
+![老虎、花豹、雪豹、狮子、美洲豹、猎豹与美洲狮](docs/cats.png)
 
 ## 安装
 
-以 Stardew Valley 1.6.15 和 SMAPI 4.4.0 为编译基线。安装兼容的 Content Patcher 2.x。退出游戏，升级时先移走旧版两个目录，保留自定义 config.json。把 StardewWildlands-1.0.0-rc.1.zip 解压到 Mods，确认 StardewWildlands 和 [CP] Stardew Wildlands 目录各自包含 manifest.json。所有玩家安装相同版本。
+测试基线为 Stardew Valley 1.6.15、SMAPI 4.4.0 和兼容的 Content Patcher 2.x。升级前退出游戏，备份存档和自定义 config.json，移走旧版两个模组目录。把 StardewWildlands-1.0.0-rc.2.zip 解压到 Mods，确认 StardewWildlands 和 [CP] Stardew Wildlands 中各有 manifest.json。所有联机玩家安装同一版本。
 
-主机启动 SMAPI，进入煤矿森林玛妮牧场附近。按 V 查看虎群手册。N 循环选择个体，头顶金色标记指示目标。手册不暂停时间。按键可在首次运行生成的 config.json 中修改。
+## 出没图鉴
 
-|按键|作用|
+游戏内按 **O** 打开出没图鉴，高亮当前地点、时间对应的物种。时间限制只影响新个体的发现。老虎从玛妮牧场附近寻找空地，其他动物在主机周围四至九格可放置区域尝试出现。野外地图和数值为游戏设计。
+
+|物种|出没地图|时段|驯化投喂次数|成年天数|繁育空地|产期|特点|
+|---|---|---|---:|---:|---:|---:|---|
+|老虎|煤矿森林|6–21 时|4|14|16|5|活动半径五格|
+|花豹|秘密森林|15–21 时|5|12|14|4|提早退避，行动消耗七点|
+|雪豹|深山|6–12 时|5|16|16|6|吃饱后隔夜恢复 85 体力|
+|狮子|沙漠|14–21 时|4|18|20|6|主动靠近附近同类，护卫七格|
+|美洲豹|姜岛南部|6–21 时|5|17|18|6|攻击增加六点，消耗十四点|
+|猎豹|沙漠|6–14 时|4|11|20|4|追猎每次可冲刺两格|
+|美洲狮|偏远森林|16–21 时|5|13|14|4|提早退避，护卫六格|
+
+每个物种最多四只野生来源，首两只一雌一雄。上只同种个体安家并达到发现间隔后才会再生成。猎豹间隔四天，雪豹六天，其他五天。每种八个名额，包含未出生幼崽。不同物种分别计算。跨物种不能繁育。
+
+## 操作
+
+|默认键|操作|
 |---|---|
-|V / N|开关手册、切换当前个体。选中后再进行操作|
-|K|手持一条鱼，在三格内投喂。每只每天一次|
-|H|满信任后，在农场面朝空地为选中的老虎放窝或迁窝|
-|G|两格内抚摸已驯服的老虎，恢复 15 体力。所有玩家共享每天一次的额度|
-|U|站在窝三格内，手持木材装抓柱或纤维铺软垫，每项消耗一个对应物品|
-|I|在窝三格内发起繁育，自动匹配附近符合条件的最近伴侣|
-|F|在同一地图让已定居、未怀孕的老虎随行或回窝。只带一只|
-|Y|在煤矿森林发起鹌鹑追猎，每天一次，成功后地面掉落一枚普通蛋|
+|O|查看七种动物的地点、时段和特点|
+|V / N|打开个体手册、切换目标。选中后再操作，黄色箭头指向目标|
+|K|持鱼吸引选中的动物，三格内投喂，每只每天一条，饱食加 35|
+|H|满信任后在农场面朝空地放窝或迁窝|
+|G|两格内抚摸已驯服动物，恢复 15 体力。所有玩家共享每天一次的额度|
+|U|在窝三格内手持木材装抓柱、纤维铺软垫，每项消耗一个对应物品|
+|I|在窝三格内发起繁育，自动匹配符合条件的最近同种伴侣|
+|F|让同地图已定居、未怀孕的动物跟随或回窝，限一只|
+|Y|煤矿森林追猎鹌鹑，每天一次，成功后地面掉落一枚普通蛋|
 
-### 个体与性格
+名字随语言变化，编号永久不变。主机选中已驯服动物后在 SMAPI 控制台输入 `wildlands_name 小满`，限十二个汉字、字母、数字或空格。不带名字可恢复默认。沉稳使用标准行为，好奇能在八格内闻到鱼，害羞会提前一格退避，好动更频繁地探索。
 
-初始名字随语言变化，编号永久不变。主机用 N 选中已驯服老虎后，在 SMAPI 控制台输入 `wildlands_name 小满` 自定义名字。限十二个汉字、字母、数字或空格。只输入 `wildlands_name` 可恢复默认。沉稳虎使用标准行为，好奇虎能在八格内闻到鱼，害羞虎会提前一格退避，好动虎更频繁地探索。虎崽出生时随机获得性格。
+## 养殖、遗传与冒险
 
-### 从幼虎到家族
+放窝要求以窝为中心的 5×5 范围有十格连通空地，窝间距至少三格。配对需要各自满足上表繁育空地要求，双方都是成年异性，已安家、停止随行、饱食至少 60，各有抓柱和软垫，窝间距不超过十二格。共同祖先会阻止配对。双窝均处于合格围场时产期提前一天。围场用原版围栏和关闭的门包围至少十六格内部空间，内侧最远距离窝不超过八格。配对后休养十二天。
 
-- 晚上九点前进入森林。幼虎在原版地图坐标 X 33–46、Y 17–26 范围内寻找出生点。空手靠近会惊动它，持鱼在六格内吸引。投喂增加 25 信任和 35 饱食，隔天减少 20 饱食。连续或间隔四次投喂即可驯化。饥饿增加漫游频率，信任不会倒退。
-- 发现满 14 天成年。上只野虎被发现至少五天、所有老虎已安家且有空位时可回森林寻找下一只。最多发现四只无亲缘野虎，雌雄交替。最多八只，包含未出生幼崽。
-- 放窝需以窝为中心的 5×5 区域至少十格连通空地，窝间距至少三格。配对需双方成年、已安家、停止随行、饱食至少 60，各有两件设施及至少十六格连通空地，两窝距离不超过十二格。禁止同血缘配对。产期五天，双窝都有围栏时四天，双方从配对日起休养十二天。使用原版围栏和关上的门包围至少十六格内部空间，内侧最远距窝不超过八格。手册会显示“围场”。
-- 幼崽先与母虎共窝，按 N 选中后用 H 分窝。手册列出双亲编号，0 代表野生来源。W 和 G 分别为白色、金色隐性等位基因数。各有两份时表达，形成琥珀、雪白、金黄、珍珠四种外观。首对野虎均为双杂合。
-- 成年随行虎饱食至少 20、体力至少 10 时能追猎和护卫。捕猎限时 25 次模拟更新，成功增加 25 饱食。矿井中自动追击玩家五格内的史莱姆和蝙蝠。成功行动消耗 10 体力，冷却三次更新，每五次提升一级，最高五级。设置 Guard 为 false 关闭护卫。
-- 每日恢复体力，前一日饱食低于 30 时只恢复 20，否则恢复 60。晚上九点归巢。进入非支持地点也会回窝。联机照料与背包扣物由主机负责，客机可查看手册及抚摸。分屏未支持。
+幼崽先和母兽共窝，可用 N 和 H 分窝。手册中的双亲编号 0 表示野生来源。W 和 G 为白色、金色隐性等位基因数。各两份时表达，形成琥珀、雪白、金黄、珍珠四种色系。首对野生个体均为双杂合。成年雄狮有独立鬃毛帧。
 
-### 已知限制
+饱食至少 20、体力足够的成年随行伙伴可在矿井攻击附近的史莱姆和蝙蝠。成功行动后冷却三次模拟更新，每五次提升一级，最高五级。将 config.json 的 Guard 设为 false 可禁用护卫。追猎鹌鹑限时 25 次模拟更新，成功额外恢复 25 饱食。晚上九点或进入不支持的地图会回窝。按键可在 config.json 中修改。
 
-虎窝和设施是独立渲染的非阻挡物，原版围栏可限制行动。树木遮挡、改图出生点、矿井换层、联机重连和 CP 加载均需实机测试。绕路搜索有上限，随行过远会传送靠近。没有引入其他物种。升级时读取 0.1 的旧记录并在保存时另写 v2，降级不会回写进度。回退请恢复整份备份。停用可移除两个目录。
+## 已知限制
 
-## English guide
+联机以主机为准。客机可查看手册、图鉴和抚摸，背包操作、迁窝和配对由主机负责。不支持分屏。窝和设施为独立绘制的非阻挡物，原版围栏参与地图可通行性判断。遮挡、改图出生点、矿井换层、多人同步和高密度养殖性能需要实测。随行距离过远会传送到身边。首次升级读取旧版本记录，保存时另写 v3。降级时恢复原始备份。
 
-Back up your save. Install SMAPI 4.4.0, compatible Content Patcher 2.x and both ZIP folders on every client for Stardew Valley 1.6.15. This release candidate has not been playtested. Find a cub by the ranch in Cindersap Forest before 9 PM. V opens the field guide, N cycles tigers. Hold fish and press K within three tiles on four days. Press H facing an open farm tile to place or move a den. G pets a tame tiger once daily, including farmhands. Other actions require the host.
+## English quick start
 
-Use the host SMAPI console command `wildlands_name Maple` to rename the selected tame tiger. Omit the name to reset. Curious tigers detect fish at eight tiles, shy ones retreat earlier, and active ones explore more often.
+Back up your save. Install the two ZIP folders on each client with SMAPI 4.4.0 and compatible Content Patcher 2.x for Stardew Valley 1.6.15. This candidate has not been playtested. Press O for habitats and encounter hours, V for the journal and N to select a cat. Hold a fish and press K within three tiles once daily. At full trust face clear farm ground and press H. Use G to pet a tame cat, including as a farmhand. Other commands require the host.
 
-Allow five days between discoveries and settle all tigers before finding another. At most four founders and eight tigers including pregnancies. Adults mature at 14 days. Press U near each den with wood and then fiber. Keep 16 connected open tiles in each 5×5 area. Press I to pair unrelated, well-fed (60+), opposite-sex adults at home within 12 tiles. Birth takes five days or four in closed pens. Use N then H to move a cub out. W and G count recessive alleles. F toggles a single companion. Adults with 20 food and 10 energy can track quail (Y in the forest) or attack nearby slimes and bats in mine shafts. Set Guard to false to disable combat. Return home at 9 PM.
+Press U near the den first with wood and then with fiber. Keep at least 20 connected clear tiles in each 5×5 area to accommodate any species. I pairs unrelated same-species adults at home within twelve tiles, with at least 60 fullness. Each species has eight slots including unborn cubs. F toggles a companion. Y tracks quail in Cindersap Forest. Adult companions can guard against slimes and bats in mines. Set Guard to false to disable combat. Rename your selected tame cat via the host SMAPI console with `wildlands_name Maple`.
 
 ## 构建
 
@@ -56,6 +68,6 @@ git -C .refs checkout 0141355fecb8536715ecff22f99374b5e632cbed
 GamePath="$PWD/.refs" bash tools/build.sh
 ```
 
-脚本执行 Release 编译、无游戏依赖的逻辑测试、语言及资源校验、安装 ZIP 打包与回读。只使用退出码为 0 的当次产物。图集已纳入版本管理，重新生成才需要 Pillow 和 python3 tools/art.py。GitHub Actions 在 push、pull_request 和手动运行时调用同一脚本。下载制品后解开外层归档再用内部安装 ZIP。
+脚本执行 Release 编译、纯逻辑测试、语言与素材校验、安装包打包与回读。图集已纳入版本管理，重新生成需 Pillow 和 python3 tools/art.py。GitHub Actions 在 push、pull_request 或手动运行时调用同一脚本。下载制品后先解开外层归档。
 
 [技术设计](docs/architecture.md) · [路线图](ROADMAP.md) · [实机清单](docs/playtest.md) · [MIT](LICENSE)

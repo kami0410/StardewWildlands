@@ -4,6 +4,7 @@ namespace StardewWildlands;
 
 public sealed class ModConfig
 {
+    public SButton Atlas { get; set; } = SButton.O;
     public SButton Status { get; set; } = SButton.V;
     public SButton Feed { get; set; } = SButton.K;
     public SButton Home { get; set; } = SButton.H;

@@ -1,10 +1,5 @@
 namespace Wildlands.Core;
 
-public record Species(string Id, int AdultDays, int TrustPerMeal, int DailyHunger, int Radius)
-{
-    public static readonly Species Tiger = new("tiger", 14, 25, 20, 5);
-}
-
 public record struct Tile(int X, int Y)
 {
     public int Distance(Tile other) => Math.Max(Math.Abs(X - other.X), Math.Abs(Y - other.Y));
@@ -17,7 +12,7 @@ public record struct Tile(int X, int Y)
     }
 }
 
-public enum Activity { Rest, Roam, Retreat, Approach, Follow, Return, Sleep, Eat, Hunt, Guard }
+public enum Activity { Rest, Roam, Retreat, Approach, Follow, Return, Sleep, Eat, Hunt, Guard, Social }
 public enum Meal { TooFar, WrongFood, AlreadyFed, Fed, Tamed }
 
 public sealed partial class Animal
@@ -36,13 +31,14 @@ public sealed partial class Animal
     public Activity Action { get; set; }
     public bool FacingLeft { get; set; }
     public bool Tame => Trust >= 100;
-    public string Map => Following && Travel != null ? Travel : Settled ? "Farm" : "Forest";
+    public string Map => Following && Travel != null ? Travel : Settled ? "Farm" : Kind().Habitat;
+    public Species Kind() => Species.Find(SpeciesId);
 
     public void Advance(Species species, int day)
     {
         if (day <= Day) return;
         int elapsed = day - Day;
-        Energy = Math.Min(100, Energy + (Fullness >= 30 ? 60 : 20) * elapsed);
+        Energy = Math.Min(100, Energy + (Fullness >= 30 ? species.Recovery : 20) * elapsed);
         Travel = null;
         Cooldown = 0;
         Age += elapsed;
@@ -77,7 +73,7 @@ public sealed partial class Animal
         return true;
     }
 
-    public void Think(Species species, Tile? owner, bool food, bool night, Func<Tile, bool> clear, Random rng)
+    public void Think(Species species, Tile? owner, bool food, bool night, Func<Tile, bool> clear, Random rng, Tile? pride = null)
     {
         var goal = Anchor;
         int range = owner?.Distance(Position) ?? int.MaxValue;
@@ -93,7 +89,7 @@ public sealed partial class Animal
         }
         else if (Position.Distance(Anchor) > species.Radius)
             Action = Activity.Return;
-        else if (!Tame && !food && range < (Nature == Temperament.Shy ? 3 : 2))
+        else if (!Tame && !food && range < species.Flight + (Nature == Temperament.Shy ? 1 : 0))
         {
             goal = owner!.Value;
             Action = Activity.Retreat;
@@ -103,15 +99,21 @@ public sealed partial class Animal
             goal = owner!.Value;
             Action = range > 2 ? Activity.Approach : Activity.Rest;
         }
+        else if (species == Species.Lion && pride.HasValue && Position.Distance(pride.Value) > 2 &&
+                 pride.Value.Distance(Anchor) <= species.Radius + 2)
+        {
+            goal = pride.Value;
+            Action = Activity.Social;
+        }
         else
             Action = rng.Next(Fullness < 30 ? 2 : Nature == Temperament.Active ? 3 : 4) == 0 ? Activity.Roam : Activity.Rest;
 
         if (Action is Activity.Rest or Activity.Sleep) return;
         bool Allowed(Tile t) => t != owner &&
             (Action is Activity.Follow or Activity.Return || t.Distance(Anchor) <= species.Radius) && clear(t);
-        if (Action is Activity.Follow or Activity.Return or Activity.Approach)
+        if (Action is Activity.Follow or Activity.Return or Activity.Approach or Activity.Social)
         {
-            int stop = Action == Activity.Approach ? 2 : Action == Activity.Follow ? 1 : 0;
+            int stop = Action is Activity.Approach or Activity.Social ? 2 : Action == Activity.Follow ? 1 : 0;
             Move(FindStep(goal, stop, Allowed));
             return;
         }

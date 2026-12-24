@@ -11,9 +11,17 @@ public sealed partial class ModEntry
     {
         if (!Context.IsPlayerFree || Game1.eventUp || locked) return;
         var key = e.Button;
+        if (key == config.Atlas)
+        {
+            Helper.Input.Suppress(key);
+            sightings = !sightings;
+            journal = false;
+            return;
+        }
         if (key == config.Status)
         {
             Helper.Input.Suppress(key);
+            sightings = false;
             journal = !journal;
             return;
         }
@@ -22,6 +30,7 @@ public sealed partial class ModEntry
         {
             Helper.Input.Suppress(key);
             selected = state.Animals[(state.Animals.IndexOf(a) + 1) % state.Animals.Count].Id;
+            sightings = false;
             journal = true;
             return;
         }
@@ -68,7 +77,7 @@ public sealed partial class ModEntry
             {
                 Survey();
                 var result = state.Pair(a);
-                Say(result == PairResult.Ready && state.Animals.Any(t => t.Due == Today+4 &&
+                Say(result == PairResult.Ready && state.Animals.Any(t => t.Due == Today+a.Kind().Gestation-1 &&
                     (t.Id == a.Id || t.Mate == a.Id)) ? "sheltered" : result.ToString());
             }
         }
@@ -90,7 +99,7 @@ public sealed partial class ModEntry
         }
         else
         {
-            var result = a.Feed(Tiger, Player, Fish);
+            var result = a.Feed(a.Kind(), Player, Fish);
             if (result is Meal.Fed or Meal.Tamed) Game1.player.reduceActiveItemByOne();
             Say(result.ToString());
         }
