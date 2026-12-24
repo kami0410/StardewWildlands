@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Core/Wildlands.Core.csproj" />
+    <Reference Include="$(GamePath)/*.dll;$(GamePath)/smapi-internal/*.dll" Private="false" />
+  </ItemGroup>
+</Project>

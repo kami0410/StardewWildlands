@@ -1,0 +1,23 @@
+name: Wildlands
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 6.0.428
+      - uses: Pathoschild/SMAPI-ModBuildWorkflow/add-reference-assemblies@c0fffb2a11aa120610f3d0b3e67a3e42f0c9cd8b
+        with:
+          ref: 0141355fecb8536715ecff22f99374b5e632cbed
+      - run: bash tools/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StardewWildlands
+          path: dist/*.zip
+          if-no-files-found: error
