@@ -169,7 +169,7 @@ Test("Refuses incompatible versions and duplicate identifiers", a =>
     var r=PairOfAdults();
     r.Schema=99;
     Check(!r.Valid());
-    r.Schema=3;
+    r.Schema=4;
     r.Animals[1].Id=1;
     Check(!r.Valid());
 });
@@ -451,5 +451,129 @@ Test("Sprite rows separate species, cubs, mane and equipment", a =>
     foreach(var fur in Enum.GetValues<Coat>())
         rows.Add(species.ArtRow(adult,female,fur));
     Check(rows.SetEquals(Enumerable.Range(0,60)));
+});
+Reserve Team()
+{
+    var r = new Reserve();
+    foreach (var s in new[] { Species.Tiger, Species.Snow, Species.Cheetah, Species.Lion })
+    {
+        int id = r.Animals.Count+1;
+        var a = new Animal { Id=id, Day=20, Age=20, Trust=100, SpeciesId=s.Id, Fullness=80,
+            Energy=60, Anchor=new Tile(12+id*4,15), Position=new Tile(28+id,16), Settled=true };
+        r.Animals.Add(a);
+        if (id<=3) Check(r.Toggle(a,"Farm",false)==TeamResult.Joined);
+    }
+    return r;
+}
+
+Test("Three species follow, fourth never ejects earlier friends", _ =>
+{
+    var r=Team();
+    Check(r.Valid() && r.Toggle(r.Animals[3],"Farm",false)==TeamResult.Full);
+    Check(r.Animals.Take(3).All(t=>t.Following));
+    Check(r.Toggle(r.Animals[1],"Farm",false)==TeamResult.Returned);
+    Check(r.Toggle(r.Animals[3],"Farm",false)==TeamResult.Joined && r.Valid());
+    r.Animals[1].Following=true;
+    Check(!r.Valid());
+});
+Test("Joining checks map, pregnancy, night and membership", a =>
+{
+    var r=PairOfAdults();
+    var m=r.Animals[0];
+    Check(r.Toggle(m,"Forest",false)==TeamResult.Ineligible);
+    Check(r.Toggle(m,"Farm",true)==TeamResult.Ineligible);
+    Check(r.Toggle(a,"Farm",false)==TeamResult.Ineligible);
+    Check(r.Pair(m)==PairResult.Ready && r.Toggle(m,"Farm",false)==TeamResult.Ineligible);
+});
+Test("Team fetch allocates separate toys and all three can return", _ =>
+{
+    var r=Team();
+    r.Animals[0].Age=1;
+    Check(r.TossToys("Farm",origin,_=>true));
+    Check(!r.TossToys("Farm",origin,_=>true));
+    var pets=r.Animals.Take(3).ToList();
+    Check(pets.Select(a=>a.Playing).Distinct().Count()==3 && pets.Select(a=>a.Toss).Distinct().Count()==3);
+    int pickups=0, bonuses=0;
+    for(int i=0;i<30;i++)
+    foreach(var member in pets.Where(a=>a.Playing.HasValue))
+    {
+        var result=member.PlayStep(origin,t=>pets.All(other=>other==member||other.Position!=t));
+        if(result==PlayResult.PickedUp) pickups++;
+        if(result==PlayResult.Bonus) bonuses++;
+    }
+    Check(pickups==3 && bonuses==3 && pets.All(t=>t.Bond==2 && t.Energy==70 && !t.Carrying));
+    Check(r.Valid());
+});
+Test("No partial round when only one toy fits", _ =>
+{
+    var r=Team();
+    Check(!r.TossToys("Farm",origin,t=>t.X==origin.X && t.Y>=origin.Y && t.Y<=origin.Y+3));
+    Check(r.Animals.All(t=>t.Playing==null));
+});
+Test("Practice is repeatable with one daily reward, bounded bond discount", _ =>
+{
+    var r=PairOfAdults();
+    var t=r.Animals[0];
+    t.Following=true;
+    t.Travel="Forest";
+    t.Bond=11;
+    t.Energy=30;
+    for(int i=0;i<2;i++)
+    {
+        Check(r.TossToys("Forest",origin,_=>true));
+        for(int n=0;n<30 && t.Playing!=null;n++) t.PlayStep(origin,_=>true);
+        Check(t.Bond==12 && t.Energy==40 && t.Playing==null);
+    }
+    Check(t.Spend() && t.Energy==33);
+});
+Test("Blocked toys time out and night clears the round", _ =>
+{
+    var r=Team();
+    Check(r.TossToys("Farm",origin,_=>true));
+    var t=r.Animals[0];
+    t.Position=far;
+    t.Toss=near;
+    for(int i=0;i<30;i++) Check(t.PlayStep(origin,_=>false)==PlayResult.Moving);
+    Check(t.PlayStep(origin,_=>false)==PlayResult.Expired && t.Playing==null && t.Bond==0);
+    r.Dawn(21,random);
+    Check(r.Valid() && r.Animals.All(a=>!a.Following && !a.Carrying && a.Playing==null));
+});
+Test("Hunter owns the only catch even with other followers", _ =>
+{
+    var r=Team();
+    var t=r.Animals[0];
+    var other=r.Animals[1];
+    t.Travel=other.Travel="Forest";
+    Check(r.StartHunt(t,origin) && !r.Catch(other) && other.Energy==60);
+    Check(!r.TossToys("Forest",origin,_=>true));
+    r.Toggle(other,"Forest",false);
+    Check(r.Hunter==t.Id && r.Valid());
+    r.Toggle(t,"Forest",false);
+    Check(r.Quarry==null && r.Hunter==0 && r.Valid());
+});
+Test("Upgrade RC2 records and reject unknown schemas", _ =>
+{
+    var old=PairOfAdults();
+    old.Schema=3;
+    old.Animals[0].SpeciesId="lion";
+    old.Animals[0].Following=true;
+    old.Animals[0].Travel="Forest";
+    old.Quarry=near;
+    old.HuntDay=20;
+    var r=Reserve.FromV3(old);
+    Check(r.Schema==4 && r.Animals[0].Map=="Forest" && r.Animals[0].SpeciesId=="lion");
+    Check(r.Valid() && r.Quarry==null && r.HuntDay==20);
+    try { Reserve.FromV3(r); Check(false); } catch(InvalidDataException) {}
+});
+Test("Three simultaneous fetches survive a network snapshot", _ =>
+{
+    var r=Team();
+    Check(r.TossToys("Farm",origin,_=>true));
+    r.Animals[1].Position=r.Animals[1].Toss;
+    r.Animals[1].PlayStep(origin,_=>true);
+    var copy=JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(r))!;
+    Check(copy.Valid() && copy.Animals[1].Carrying && copy.Animals[1].Toss==r.Animals[1].Toss);
+    copy.Toggle(copy.Animals[1],"Farm",false);
+    Check(copy.Valid() && !copy.Animals[1].Carrying && copy.Animals[0].Playing!=null);
 });
 Console.WriteLine($"{passes} scenarios passed.");

@@ -55,7 +55,12 @@ public sealed partial class ModEntry
                 }
             }
             Sprite(frame,Row(a),pos,a.Adult ? 3.5f : 2.5f,a.FacingLeft && frame < 6);
-            if (journal && a == Current) Sprite(3,60,pos-new Vector2(0,a.Adult ? 88 : 64),2);
+            if (a.Playing is Toy toy)
+            {
+                var toyPos = a.Carrying ? pos + new Vector2(a.FacingLeft ? -21 : 21,-16) : Center(a.Toss);
+                Sprite(4+(int)toy,60,toyPos,2);
+            }
+            if (a == Current && Game1.activeClickableMenu is GuideMenu) Sprite(3,60,pos-new Vector2(0,a.Adult ? 88 : 64),2);
         }
     }
 
@@ -64,67 +69,16 @@ public sealed partial class ModEntry
 
     private string MapLabel(Animal a) => Helper.Translation.Get("map." + a.Map).Default(Tr("map.Mine"));
 
-    private void Journal(object? sender, RenderedHudEventArgs e)
+    private void DrawPaw(object? sender, RenderedHudEventArgs e)
     {
-        if ((!journal && !sightings) || !Context.IsWorldReady || Game1.eventUp || Game1.activeClickableMenu != null) return;
-        var sb = e.SpriteBatch;
-        var font = Game1.smallFont;
-        var ink = new Color(65,40,33);
-        var cream = new Color(255,236,191);
-        float scale = Math.Min(1f, Math.Min((Game1.uiViewport.Width-24)/440f,(Game1.uiViewport.Height-64)/426f));
-        if (scale < .2f) return;
-        Rectangle Box(int x,int y,int w,int h) => new(12+(int)(x*scale),48+(int)(y*scale),(int)(w*scale),(int)(h*scale));
-        void Paint(int x,int y,int w,int h,Color c) => sb.Draw(Game1.staminaRect,Box(x,y,w,h),c);
-        void Line(string text,int x,int y,Color color,int width=390)
-        {
-            var size = font.MeasureString(text);
-            float zoom = scale*Math.Min(.95f,Math.Min(width/Math.Max(1f,size.X),28f/size.Y));
-            sb.DrawString(font,text,new Vector2(12+x*scale,48+y*scale),color,0,Vector2.Zero,zoom,SpriteEffects.None,0);
-        }
-        void Meter(int y,string key,int value,Color color)
-        {
-            Line(Tr(key),24,y,ink,122);
-            Paint(156,y+6,200,13, new Color(202,163,112));
-            if (value > 0) Paint(156,y+6,2*value,13,color);
-            Line(value.ToString(),365,y,ink,55);
-        }
-        int height = !sightings && Current == null ? 120 : 420;
-        Paint(0,0,440,height,ink);
-        Paint(4,4,432,height-8,new Color(207,129,58));
-        Paint(9,9,422,height-18,cream);
-        Paint(9,9,422,42,new Color(37,78,63));
-        if (sightings)
-        {
-            Line($"{Tr("atlas")}    {config.Atlas}  ×",24,17,cream);
-            var sheet = Helper.GameContent.Load<Texture2D>(Texture);
-            int y = 56;
-            foreach (var species in Species.All)
-            {
-                int count = state.Animals.Count(t => t.SpeciesId == species.Id);
-                int start = species.Start / 100, end = species.End / 100;
-                if (species == Species.Encounter(Here,Game1.timeOfDay)) Paint(12,y,416,48,new Color(243,204,134));
-                sb.Draw(sheet,Box(15,y-1,64,50),Frame(0,species.ArtRow(true,false,Coat.Amber)),Color.White);
-                Line($"{Tr("species."+species.Id)}  {count}    {Tr("map."+species.Habitat)}    {start:00}:00–{end:00}:00",84,y,ink,330);
-                Line(Tr("special."+species.Id),84,y+23,new Color(104,71,43),330);
-                y += 50;
-            }
-            return;
-        }
-        Line($"{Tr("guide")}   {(Current == null ? "" : NameOf(Current))}     {config.Next}  {Tr("next")}     {config.Status}  ×",24,17,cream);
-        if (Current is not Animal a) { Line($"{config.Atlas}  {Tr("search")}",22,67,ink); return; }
-        sb.Draw(Helper.GameContent.Load<Texture2D>(Texture),Box(16,55,120,96),Frame(0,Row(a)),Color.White);
-        Line($"#{a.Id}  {Tr("species."+a.SpeciesId)}  {Tr(a.Female ? "female":"male")}   {Tr(a.Fur.ToString())}   {a.Age} {Tr("days")}",145,58,ink,270);
-        Line($"{MapLabel(a)}  ({a.Position.X}, {a.Position.Y})  {Tr("ai."+a.Action)}",145,89,ink,270);
-        Line($"{Tr("parents")} {a.Mother}/{a.Father}   W{a.White} G{a.Gold}   Lv.{a.Rank}  {Tr("trait."+a.Nature)}",145,120,ink,270);
-        Meter(156,"trust",a.Trust,new Color(206,88,80));
-        Meter(187,"full",a.Fullness,new Color(219,136,35));
-        Meter(218,"energy",a.Energy,new Color(59,142,106));
-        Line(a.Settled ? $"{Tr(a.Enclosed ? "pen":"den")} ({a.Anchor.X}, {a.Anchor.Y})   {a.Area}/25    {Tr("post")} {(a.Post?"+":"-")}    {Tr("bed")} {(a.Bedding?"+":"-")}" : Tr("wild"),24,252,ink);
-        Line(a.Due > 0 ? $"{Tr("due")} {a.Due-a.Day}" :
-            a.RestUntil > a.Day ? $"{Tr("rest")} {a.RestUntil-a.Day}" :
-            a.LastFed == a.Day ? Tr("fedToday") : Tr("meal"),24,284,ink);
-        Paint(22,319,396,2,new Color(195,134,73));
-        Line($"{config.Feed} {Tr("feedKey")}    {config.Pet} {Tr("petKey")}    {config.Home} {Tr("den")}    {config.Follow} {Tr("followKey")}",24,332,ink);
-        Line($"{config.Improve} {Tr("upgrade")}    {config.Breed} {Tr("pair")}    {config.Hunt} {Tr("huntKey")}",24,367,ink);
+        if (!HudAvailable()) return;
+        var b = e.SpriteBatch;
+        var r = Paw;
+        bool hover = r.Contains(Game1.getMousePosition(true));
+        b.Draw(Game1.staminaRect,r,new Color(70,40,31));
+        r.Inflate(-3,-3);
+        b.Draw(Game1.staminaRect,r,hover ? new Color(234,161,66) : new Color(39,82,64));
+        b.Draw(Helper.GameContent.Load<Texture2D>(Texture),r,new Rectangle(7*40+11,60*32+10,18,18),Color.White);
+        if (hover) StardewValley.Menus.IClickableMenu.drawHoverText(b, Tr("guide"),Game1.smallFont);
     }
 }

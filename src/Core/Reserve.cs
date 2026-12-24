@@ -38,11 +38,12 @@ public sealed partial class Animal
     public bool Adult => Age >= Kind().AdultDays;
     public bool Equipped => Post && Bedding && Area >= Kind().MinimumArea;
     public bool Fit => Adult && Settled && !Following && Fullness >= 60 && Tame;
-    public bool CanWork => Adult && Following && Settled && Fullness >= 20 && Energy >= Kind().Cost && Cooldown == 0;
+    public bool CanWork => Adult && Following && Settled && Fullness >= 20 && Energy >= WorkCost && Cooldown == 0;
     public int Rank => Math.Min(5, Skill / 5);
 
     public void Recall()
     {
+        EndPlay();
         Travel = null;
         Following = false;
         Action = Activity.Rest;
@@ -71,16 +72,16 @@ public sealed partial class Animal
     {
         if (!CanWork) return false;
         Cooldown = 3;
-        Energy -= Kind().Cost;
+        Energy -= WorkCost;
         Skill = Math.Min(25, Skill + 1);
         return true;
     }
 }
 
-public sealed class Reserve
+public sealed partial class Reserve
 {
     public const int Limit = 8;
-    public int Schema { get; set; } = 3;
+    public int Schema { get; set; } = 4;
     public long Revision { get; set; }
     public List<Animal> Animals { get; set; } = new();
     public int HuntDay { get; set; } = -1;
@@ -89,11 +90,22 @@ public sealed class Reserve
     public int SlotsFor(Species s) => Limit - Animals.Where(a => a.SpeciesId == s.Id)
         .Sum(a => a.Due > 0 ? 2 : 1);
 
+    public static Reserve FromV3(Reserve old)
+    {
+        if (old.Schema != 3 || old.Animals.Count(a => a.Following) > 1)
+            throw new InvalidDataException("Unsupported v3 save");
+        old.Schema = 4;
+        old.EndHunt(); // No leader was stored in v3. Preserve the day's quota.
+        if (!old.Valid()) throw new InvalidDataException("Invalid v3 reserve");
+        return old;
+    }
+
     public static Reserve Upgrade(Reserve old)
     {
         if (old.Schema != 2 || old.Animals.Any(a => a.SpeciesId != Species.Tiger.Id))
             throw new InvalidDataException("Unsupported v2 save");
-        old.Schema = 3;
+        old.Schema = 4;
+        old.EndHunt();
         if (!old.Valid()) throw new InvalidDataException("Invalid v2 reserve");
         return old;
     }
@@ -113,8 +125,10 @@ public sealed class Reserve
 
     public bool Valid()
     {
-        if (Schema != 3 || Animals == null || Animals.Count > Limit * Species.All.Count ||
+        if (Schema != 4 || Animals == null || Animals.Count > Limit * Species.All.Count ||
             Animals.Any(a => a == null || a.Version != 1 || !Species.All.Any(s => s.Id == a.SpeciesId) ||
+                a.Bond is < 0 or > 12 || a.Day < 0 || a.Carrying && !a.Playing.HasValue ||
+                a.Playing is Toy toy && (!a.Following || !Enum.IsDefined(toy) || a.SecondsLeft is < 0 or > 30) ||
                 a.Id <= 0 || !Enum.IsDefined(a.Nature) || a.Nickname == null || a.Nickname.Length > 12 ||
                 a.White is < 0 or > 2 || a.Gold is < 0 or > 2 ||
                 a.Trust is < 0 or > 100 || a.Fullness is < 0 or > 100 ||
@@ -122,7 +136,9 @@ public sealed class Reserve
                 a.Settled && !a.Tame || a.Following && !a.Settled)) return false;
         var ids = Animals.Select(a => a.Id).ToHashSet();
         bool Same(Animal a, int id) => Animals.Any(b => b.Id == id && b.SpeciesId == a.SpeciesId);
-        return Species.All.All(s => SlotsFor(s) >= 0) && ids.Count == Animals.Count && Animals.Count(a => a.Following) <= 1 &&
+        return Species.All.All(s => SlotsFor(s) >= 0) && ids.Count == Animals.Count && Animals.Count(a => a.Following) <= TeamSize &&
+            (Quarry == null ? Hunter == 0 : Animals.Any(a => a.Id == Hunter && a.Following)) &&
+            Animals.Where(a => a.Playing.HasValue).GroupBy(a => a.Playing).All(g => g.Count()==1) &&
             Animals.All(a => (a.Due == 0 || (a.Female && Same(a, a.Mate) && a.Mate != a.Id)) &&
             (a.Mother == 0 && a.Father == 0 || a.Mother < a.Id && a.Father < a.Id &&
             Same(a, a.Mother) && Same(a, a.Father) && a.Mother != a.Father));
@@ -191,6 +207,7 @@ public sealed class Reserve
         if (Animals.Any(other => other != a && other.Settled && other.Anchor.Distance(at) < 3)) return false;
         int area = Survey(at, free);
         if (area < 10 || !a.SetHome(at, free)) return false;
+        if (a.Id == Hunter) EndHunt();
         a.Area = area;
         return true;
     }
@@ -246,13 +263,15 @@ public sealed class Reserve
                 Gold = Inherit(mother.Gold, father.Gold, rng) });
             mother.Due = mother.Mate = 0;
         }
-        if (HuntDay != day) Quarry = null;
+        if (HuntDay != day) EndHunt();
         return Animals.Count - before;
     }
 
     public bool StartHunt(Animal a, Tile at)
     {
-        if (a.Map != "Forest" || !a.CanWork || HuntDay == a.Day) return false;
+        if (a.Map != "Forest" || !a.CanWork || HuntDay == a.Day ||
+            !Animals.Contains(a) || Animals.Any(t => t.Playing.HasValue)) return false;
+        Hunter = a.Id;
         HuntDay = a.Day;
         Quarry = at;
         HuntTime = 25;
@@ -261,8 +280,8 @@ public sealed class Reserve
 
     public bool Catch(Animal a)
     {
-        if (a.Map != "Forest" || Quarry is not Tile prey || prey.Distance(a.Position) > 1 || !a.Spend()) return false;
-        Quarry = null;
+        if (a.Id != Hunter || a.Map != "Forest" || Quarry is not Tile prey || prey.Distance(a.Position) > 1 || !a.Spend()) return false;
+        EndHunt();
         a.Fullness = Math.Min(100, a.Fullness + 25);
         return true;
     }

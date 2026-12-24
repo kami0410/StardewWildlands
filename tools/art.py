@@ -313,6 +313,59 @@ for x,grid in enumerate([
     draw=ImageDraw.Draw(cell)
     stamp(12,27-len(grid.splitlines()),grid)
     sheet.paste(cell,(40*x,1920))
+# Additional indexed sprites for the three fetch toys and paw journal.
+palette.update({"v":"b13851","p":"f47873","l":"69cfd1","d":"337892"})
+for index,grid in enumerate([
+"""....#####......
+..##ppppv##....
+.#ppwwpppvv#...
+.#ppwpvvppv#...
+#pppvvppvvpv#..
+#ppvppvvppvv#..
+#vvppvppvvvv#..
+.#vvppvvppv#...
+.#vpvvppvvv#...
+..##vvvvv##..##
+....#####.###..""",
+"""..........####.
+........##wwl#.
+.......#wwlll#.
+......#wlllld#.
+.....#wlldll#..
+....#wllldd#...
+....#llld#.....
+...#llda#......
+...#ldd#.......
+..#dd##........
+.#o##..........
+#o#............""".replace('a','d'),
+"""....#######....
+..##llwwwll#..#
+.#llllllllll##l#
+#lw#llldlllllld#
+#lllllldlllllld#
+.#ddddddddd#ll#
+..##dddddd#..##
+....######.....""",
+""".....##..##....
+....#ww##ww#...
+....#ww##ww#...
+.##.#yy##yy#.##
+#ww#....#...#ww#
+#ww#..####..#ww#
+#yy#.#wwww#.#yy#
+.##.#wwwwww#.##.
+...#wwwwwwww#...
+..#wwwwwwwwww#..
+..#wwwwwwwwww#..
+..#yyywwwwyyy#..
+...###yyyy###...
+......####......"""]):
+    cell=Image.new("RGBA",(40,32))
+    draw=ImageDraw.Draw(cell)
+    stamp(12,27-len(grid.splitlines()),grid)
+    sheet.paste(cell,((index+4)*40,1920))
+
 sheet.save(Path(__file__).resolve().parents[1]/'content/assets/cats.png')
 
 # Export the two-row species key used in the repository guide.

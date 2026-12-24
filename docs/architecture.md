@@ -5,7 +5,7 @@
 - Core 只处理格子、动物、谱系和玩法规则，依赖 .NET 6。Species 记录定义物种参数。物种表见 Species.cs，稳定 ID 绑定出没时段、地图、成年、消耗、产期、活动范围与图集行。
 - ModEntry 处理存档和消息，Controls 连接输入与背包，Simulation 查询真实地图和怪物，Presentation 负责动画与手册。Content Patcher 用 Load 提供 Mods/Wildlands.Wildlife/Cats。独立渲染对象没有 FarmAnimal 或 NPC 实例，不注入原版动物、建筑或怪物存档。
 - 仅主机修改完整状态。在线客机按 Revision 接收同模组且来源为主机的完整快照。每秒补发，菜单和过场可能延迟。抚摸请求仅传 Id 与 Day，主机从消息获取身份，检查在线农夫、日期、地图、距离、驯化及 PetDay。客机不提交背包变更。退出到标题清空状态和插值缓存。独立客户端联机仍需实测，未支持分屏。
-- RC2 优先读取 reserve-v3，缺失时验证并升级 reserve-v2。两者都缺失时才读 tiger-v1 并迁移为 1 号雌虎，默认双杂合。保留年龄、信任、饱食及窝，随行状态会复位。次日恢复、成长和分娩按 DaysPlayed 处理。Saving 只写 v3，保留旧记录。读档异常、未知 schema 或不合法谱系停写。回退应恢复备份，旧格式不会获得后续进度。
+- RC3 优先读取 reserve-v4，缺失时依次查找 reserve-v3、reserve-v2、tiger-v1。旧版本狩猎无领队信息，迁移后清除活动目标并保留日期。只有单虎记录会读取 tiger-v1 并迁移为 1 号雌虎，默认双杂合。保留年龄、信任、饱食及窝，随行状态会复位。次日恢复、成长和分娩按 DaysPlayed 处理。Saving 只写 v4，保留旧记录。读档异常、未知 schema 或不合法谱系停写。回退应恢复备份，旧格式不会获得后续进度。
 
 ## 行为与生态
 
@@ -15,10 +15,16 @@
 
 ## 图集
 
-原创网格见 tools/art.py。400×1952 PNG，40×32 单帧，脚点 (20,27)。行 0–3 为四种成年毛色，4–7 为幼虎。列 0–5 为待机、侧行两帧、闭眼、睡眠和窝，6–9 为正面和背面两组步行。行 8–55 依次为花豹、雪豹、狮子、美洲豹、猎豹、美洲狮，每种八行。行 56–59 用于成年雄狮。行 60 放抓柱、软垫、鹌鹑及选中标记。左右镜像，700 毫秒插值。RenderedWorld 叠加绘制存在世界遮挡限制。RenderedHud 使用游戏字体绘制双语手册。
+原创网格见 tools/art.py。400×1952 PNG，40×32 单帧，脚点 (20,27)。行 0–3 为四种成年毛色，4–7 为幼虎。列 0–5 为待机、侧行两帧、闭眼、睡眠和窝，6–9 为正面和背面两组步行。行 8–55 依次为花豹、雪豹、狮子、美洲豹、猎豹、美洲狮，每种八行。行 56–59 用于成年雄狮。行 60 放抓柱、软垫、鹌鹑、选中标记、三种玩具及爪印。左右镜像，700 毫秒插值。RenderedWorld 叠加绘制存在世界遮挡限制。RenderedHud 绘制可移动的爪印入口。GuideMenu 使用原版 IClickableMenu 和游戏字体绘制双语手册。
 
 ## 上游依据
 
 - [SMAPI 事件](https://stardewvalleywiki.com/Modding:Modder_Guide/APIs/Events)、[数据](https://stardewvalleywiki.com/Modding:Modder_Guide/APIs/Data)、[联机](https://stardewvalleywiki.com/Modding:Modder_Guide/APIs/Multiplayer)
 - [CP 作者指南](https://github.com/Pathoschild/StardewMods/blob/develop/ContentPatcher/docs/author-guide.md)
 - [参考程序集](https://github.com/StardewModders/mod-reference-assemblies/tree/0141355fecb8536715ecff22f99374b5e632cbed/docs) 与 [构建 Action](https://github.com/Pathoschild/SMAPI-ModBuildWorkflow/tree/c0fffb2a11aa120610f3d0b3e67a3e42f0c9cd8b/add-reference-assemblies)
+
+## RC3 交互与小队
+
+Controls 不注册键盘快捷键。只在点击爪印，或对着两格内的动物或窝触发鼠标右键或手柄交互且原版地块检查通过时处理输入。菜单内按钮使用同一组缩放矩形进行绘制和命中判断。命令按 ID 重新查找当前个体，改名使用原版 NamingMenu。游戏内仍需实测对话、原版交互和其他模组自绘区域。
+
+队伍上限三只。跨图依次选择未占用的落点。捕猎记录唯一 Hunter 编号，避免多只动物重复递减计时或发奖励。接物使用半径五格的连通搜索，找到全部独立落点后才分发。快照记录个人玩具、阶段、落点、倒计时、上次领奖日和默契。夜间、换图、过远或迁窝会清理活动。收益按动物自己的日期和 LastPlay 去重。

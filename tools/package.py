@@ -38,6 +38,12 @@ for path in Path("src/Mod").glob("*.cs"):
     for key in re.findall(r'(?:Say|Tr)\("([^"]+)"\)',path.read_text()):
         require(key in labels, "missing "+key)
 
+for key in ("roster","atlasTab","outing","play.Returned","play.Bonus","play.Practice","play.Expired"):
+    require(key in labels, "missing guide label "+key)
+mod_sources = "\n".join(path.read_text() for path in Path("src/Mod").glob("*.cs"))
+require(not re.search(r"SButton\.[A-Z]\b|Keys\.[A-Z]\b",mod_sources), "letter shortcut in Wildlands")
+require(all(not any("Key" in token for token in values) for values in labels.values()), "shortcut placeholder")
+
 files = {}
 for name in [mod["EntryDll"], "Wildlands.Core.dll"]:
     files["StardewWildlands/"+name] = Path("src/Mod/bin/Release/net6.0", name)

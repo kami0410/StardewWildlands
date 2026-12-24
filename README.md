@@ -1,16 +1,16 @@
 # Stardew Wildlands · 星露谷：荒野生灵
 
-**1.0.0-rc.2 · 大型猫科篇**　含七种可驯养动物，尚未完成游戏内验收。请使用备份存档。
+**1.0.0-rc.3 · 伙伴出游篇**　含七种可驯养动物，尚未完成游戏内验收。请使用备份存档。
 
 ![老虎、花豹、雪豹、狮子、美洲豹、猎豹与美洲狮](docs/cats.png)
 
 ## 安装
 
-测试基线为 Stardew Valley 1.6.15、SMAPI 4.4.0 和兼容的 Content Patcher 2.x。升级前退出游戏，备份存档和自定义 config.json，移走旧版两个模组目录。把 StardewWildlands-1.0.0-rc.2.zip 解压到 Mods，确认 StardewWildlands 和 [CP] Stardew Wildlands 中各有 manifest.json。所有联机玩家安装同一版本。
+测试基线为 Stardew Valley 1.6.15、SMAPI 4.4.0 和兼容的 Content Patcher 2.x。升级前退出游戏，备份存档和自定义 config.json，移走旧版两个模组目录。把 StardewWildlands-1.0.0-rc.3.zip 解压到 Mods，确认 StardewWildlands 和 [CP] Stardew Wildlands 中各有 manifest.json。所有联机玩家安装同一版本。
 
 ## 出没图鉴
 
-游戏内按 **O** 打开出没图鉴，高亮当前地点、时间对应的物种。时间限制只影响新个体的发现。老虎从玛妮牧场附近寻找空地，其他动物在主机周围四至九格可放置区域尝试出现。野外地图和数值为游戏设计。
+点击屏幕左侧的 **爪印 → 出没图鉴**，高亮当前地点、时间对应的物种。时间限制只影响新个体的发现。老虎从玛妮牧场附近寻找空地，其他动物在主机周围四至九格可放置区域尝试出现。野外地图和数值为游戏设计。
 
 |物种|出没地图|时段|驯化投喂次数|成年天数|繁育空地|产期|特点|
 |---|---|---|---:|---:|---:|---:|---|
@@ -26,19 +26,27 @@
 
 ## 操作
 
-|默认键|操作|
-|---|---|
-|O|查看七种动物的地点、时段和特点|
-|V / N|打开个体手册、切换目标。选中后再操作，黄色箭头指向目标|
-|K|持鱼吸引选中的动物，三格内投喂，每只每天一条，饱食加 35|
-|H|满信任后在农场面朝空地放窝或迁窝|
-|G|两格内抚摸已驯服动物，恢复 15 体力。所有玩家共享每天一次的额度|
-|U|在窝三格内手持木材装抓柱、纤维铺软垫，每项消耗一个对应物品|
-|I|在窝三格内发起繁育，自动匹配符合条件的最近同种伴侣|
-|F|让同地图已定居、未怀孕的动物跟随或回窝，限一只|
-|Y|煤矿森林追猎鹌鹑，每天一次，成功后地面掉落一枚普通蛋|
+无需绑定任何键。点击屏幕左侧的爪印，或在两格内对着动物或兽窝所在的空地使用鼠标右键或手柄原版交互键。用手柄时在手册内可用方向键切换按钮、确认键选择、返回键退出。伙伴列表支持滚轮和翻页。若地块还有原版可交互内容，请使用爪印入口。
 
-名字随语言变化，编号永久不变。主机选中已驯服动物后在 SMAPI 控制台输入 `wildlands_name 小满`，限十二个汉字、字母、数字或空格。不带名字可恢复默认。沉稳使用标准行为，好奇能在八格内闻到鱼，害羞会提前一格退避，好动更频繁地探索。
+|菜单|玩法|
+|---|---|
+|出没图鉴|查看物种、地图、时段和能力。点击已发现数量可转到对应伙伴|
+|伙伴 → 投喂|先手持鱼选中目标吸引它，三格内投喂，每只每天一条，饱食加 35|
+|伙伴 → 兽窝或迁窝|满信任后在农场面向空地。按人物朝向定位，不按鼠标位置|
+|伙伴 → 抚摸|两格内抚摸已驯服动物，恢复 15 体力。所有玩家共享每只每天一次的额度|
+|伙伴 → 布置|在窝三格内手持木材装抓柱、纤维铺软垫，每项消耗一个对应物品|
+|伙伴 → 配对|在窝三格内发起繁育，自动匹配符合条件的最近同种伴侣|
+|伙伴 → 入队或回窝|让同地图已定居、未怀孕的动物加入小队。可分别送回或整队回窝|
+|伙伴 → 捕猎|选中的成年队员在煤矿森林追猎鹌鹑，全队每天一次，成功掉落一枚普通蛋|
+|伙伴 → 改名|已驯服的动物可改名，限十二个汉字、字母、数字或空格|
+
+## 和伙伴一起玩
+
+1. 让至多三只伙伴入队，可以混合不同物种，幼崽也能玩。去室外找一片开阔地，在晚上九点前打开「小队出游」。
+2. 点「一起玩接物」。毛线球、羽毛、玩具鱼分配给不同伙伴，不需要背包物品。在附近走动，伙伴找到玩具后会叼着它回来找你。30 次模拟更新内未返回、换图、离得过远或回窝会中止。捕猎和接物不能同时开始。
+3. 每只伙伴每天首次叼回恢复 10 体力，默契加 1。在轮换的推荐地点（农场、煤矿森林、深山、海滩）当天首次完成时加 2。之后可以继续练习。默契上限 12，每四点降低一次捕猎或战斗的体力消耗 1 点。
+
+沉稳使用标准行为，好奇能在八格内闻到鱼，害羞会提前一格退避，好动更频繁地探索。
 
 ## 养殖、遗传与冒险
 
@@ -46,17 +54,19 @@
 
 幼崽先和母兽共窝，可用 N 和 H 分窝。手册中的双亲编号 0 表示野生来源。W 和 G 为白色、金色隐性等位基因数。各两份时表达，形成琥珀、雪白、金黄、珍珠四种色系。首对野生个体均为双杂合。成年雄狮有独立鬃毛帧。
 
-饱食至少 20、体力足够的成年随行伙伴可在矿井攻击附近的史莱姆和蝙蝠。成功行动后冷却三次模拟更新，每五次提升一级，最高五级。将 config.json 的 Guard 设为 false 可禁用护卫。追猎鹌鹑限时 25 次模拟更新，成功额外恢复 25 饱食。晚上九点或进入不支持的地图会回窝。按键可在 config.json 中修改。
+饱食至少 20、体力足够的成年随行伙伴可在矿井攻击附近的史莱姆和蝙蝠。成功行动后冷却三次模拟更新，每五次提升一级，最高五级。将 config.json 的 Guard 设为 false 可禁用护卫。追猎鹌鹑限时 25 次模拟更新，成功额外恢复 25 饱食。晚上九点或进入不支持的地图会回窝。爪印位置可用 config.json 的 PawX 和 PawY 调整。将 DirectInteraction 设为 false 可只用爪印入口。旧配置的快捷键字段会被忽略。
 
 ## 已知限制
 
-联机以主机为准。客机可查看手册、图鉴和抚摸，背包操作、迁窝和配对由主机负责。不支持分屏。窝和设施为独立绘制的非阻挡物，原版围栏参与地图可通行性判断。遮挡、改图出生点、矿井换层、多人同步和高密度养殖性能需要实测。随行距离过远会传送到身边。首次升级读取旧版本记录，保存时另写 v3。降级时恢复原始备份。
+联机以主机为准。客机可查看手册、图鉴和抚摸，背包操作、迁窝和配对由主机负责。不支持分屏。窝和设施为独立绘制的非阻挡物，原版围栏参与地图可通行性判断。遮挡、改图出生点、矿井换层、多人同步和高密度养殖性能需要实测。随行距离过远会传送到身边。首次升级读取旧版本记录，保存时另写 v4。降级时恢复原始备份。
 
 ## English quick start
 
-Back up your save. Install the two ZIP folders on each client with SMAPI 4.4.0 and compatible Content Patcher 2.x for Stardew Valley 1.6.15. This candidate has not been playtested. Press O for habitats and encounter hours, V for the journal and N to select a cat. Hold a fish and press K within three tiles once daily. At full trust face clear farm ground and press H. Use G to pet a tame cat, including as a farmhand. Other commands require the host.
+Back up your save. Install both folders on every client with SMAPI 4.4.0 and compatible Content Patcher 2.x for Stardew Valley 1.6.15. This candidate has not been playtested. Click the paw on the left to open Cats, Field guide or Play together. No keyboard shortcuts are required. Right-click an animal or den on clear ground within two tiles. To use only the paw, set DirectInteraction to false. PawX and PawY adjust its position.
 
-Press U near the den first with wood and then with fiber. Keep at least 20 connected clear tiles in each 5×5 area to accommodate any species. I pairs unrelated same-species adults at home within twelve tiles, with at least 60 fullness. Each species has eight slots including unborn cubs. F toggles a companion. Y tracks quail in Cindersap Forest. Adult companions can guard against slimes and bats in mines. Set Guard to false to disable combat. Rename your selected tame cat via the host SMAPI console with `wildlands_name Maple`.
+Select a wild cat and hold a fish to attract it. Choose Feed within three tiles once daily. At full trust face clear farm ground and choose Den. Farmhands can pet a tame cat. Use Furnish near the den with wood and fiber in turn. Keep at least 20 connected clear tiles in each 5×5 area to accommodate any species. Pair unrelated adults of the same species at home within twelve tiles, with at least 60 fullness. Each species has eight slots including unborn cubs.
+
+Select Join for up to three companions. On open ground outdoors, use Play together to throw three different toys for a full team. Each cat's first return of the day restores ten energy and earns one bond point, or two at the daily destination. Every four points reduces hunting and guarding costs by one. Hunt designates a single adult to chase a quail in Cindersap Forest. Adult companions guard against slimes and bats in mines. Set Guard to false to disable combat.
 
 ## 构建
 

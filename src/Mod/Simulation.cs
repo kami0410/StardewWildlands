@@ -40,7 +40,7 @@ public sealed partial class ModEntry
             }
         }
         if (state.Animals.Count == 0) return;
-        if (Here != "Forest" || night) state.Quarry = null;
+        if (Here != "Forest" || night) state.EndHunt();
         foreach (var a in state.Animals)
         {
             if (a.Map != Here && !a.Following && a.Settled && !night && !e.IsMultipleOf(300)) continue;
@@ -51,16 +51,18 @@ public sealed partial class ModEntry
             if (a.Following && night) a.Recall();
             if (a.Following && (a.Map != Here || a.Position.Distance(Player) > 12))
             {
+                a.EndPlay();
                 // Keep companions out of cutscenes, homes and festival maps.
                 if (Here is "Farm" or "Forest" or "Mountain" or "Town" or "Beach" or "BusStop" or "Backwoods" or "Mine" or "Railroad" or "Woods" or "Tunnel" or "Desert" or "IslandSouth"
                     || local is MineShaft)
                 {
-                    var space = Nearby(Player,3).Where(t => Clear(local,t)).Select(t => (Tile?)t).FirstOrDefault();
+                    var space = Nearby(Player,3).Where(t => Clear(local,t) && !state.Animals.Any(b => b != a && b.Map == Here && b.Position == t)).Select(t => (Tile?)t).FirstOrDefault();
                     if (space.HasValue) { a.Position = space.Value; a.Travel = Here; }
                     else a.Recall();
                 }
                 else a.Recall();
             }
+            if (!a.Following && state.Hunter == a.Id) state.EndHunt();
             var map = a.Map == Here ? local : Game1.getLocationFromName(a.Map);
             if (map == null) { a.Recall(); continue; }
             bool here = map == local;
@@ -86,10 +88,17 @@ public sealed partial class ModEntry
 
     private bool Work(Animal a, GameLocation map, Func<Tile,bool> free)
     {
-        if (!a.CanWork) return false;
-        if (state.Quarry is Tile prey && Here == "Forest")
+        if (a.Playing.HasValue)
         {
-            if (--state.HuntTime <= 0) { state.Quarry = null; Say("escape"); return false; }
+            var result = a.PlayStep(Player,free);
+            if (result is PlayResult.Returned or PlayResult.Bonus or PlayResult.Practice or PlayResult.Expired)
+                Game1.addHUDMessage(new HUDMessage(NameOf(a) + "  " + Tr("play." + result),HUDMessage.newQuest_type));
+            return true;
+        }
+        if (!a.CanWork) return false;
+        if (state.Hunter == a.Id && state.Quarry is Tile prey && Here == "Forest")
+        {
+            if (--state.HuntTime <= 0) { state.EndHunt(); Say("escape"); return false; }
             if (state.HuntTime % 3 == 0)
             {
                 var options = prey.Neighbors().Where(free).ToArray();

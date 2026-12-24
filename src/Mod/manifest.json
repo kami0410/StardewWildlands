@@ -1,7 +1,7 @@
 {
   "Name": "Stardew Wildlands",
   "Author": "Stardew Wildlands",
-  "Version": "1.0.0-rc.2",
+  "Version": "1.0.0-rc.3",
   "Description": "Track, raise and travel with seven species of wild cats.",
   "UniqueID": "Wildlands.Wildlife",
   "EntryDll": "StardewWildlands.dll",
