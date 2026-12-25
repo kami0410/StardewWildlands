@@ -12,7 +12,7 @@ public record struct Tile(int X, int Y)
     }
 }
 
-public enum Activity { Rest, Roam, Retreat, Approach, Follow, Return, Sleep, Eat, Hunt, Guard, Social, Fetch, Carry, Waiting, Scout }
+public enum Activity { Rest, Roam, Retreat, Approach, Follow, Return, Sleep, Eat, Hunt, Guard, Social, Fetch, Carry, Waiting, Scout, Groom, Roll, Cuddle, Chase, Climb, Splash, Pounce }
 public enum Meal { TooFar, WrongFood, AlreadyFed, Fed, Tamed }
 
 public sealed partial class Animal
@@ -20,6 +20,7 @@ public sealed partial class Animal
     public int Version { get; set; } = 1;
     public string SpeciesId { get; set; } = Species.Tiger.Id;
     public Tile Position { get; set; }
+    public Tile? LastStepFrom { get; set; }
     public Tile Anchor { get; set; }
     public bool Settled { get; set; }
     public bool Following { get; set; }
@@ -44,8 +45,14 @@ public sealed partial class Animal
         OreMark = null;
         Travel = null;
         Cooldown = 0;
+        if (Age < species.AdultDays && Age + elapsed >= species.AdultDays) Milestone = true;
+        if (Settled && Enclosed && Pool && Tower) Energy = Math.Min(100, Energy + 10);
+        Gesture = 0;
+        ChaseTime = 0;
+        Trail.Clear();
+        LastStepFrom=null;
         Age += elapsed;
-        Fullness = Math.Max(0, Fullness - elapsed * species.DailyHunger);
+        Fullness = Math.Max(0, Fullness - elapsed * Math.Max(0,species.DailyHunger-(Settled && Lodge ? 5 : 0)));
         Day = day;
         Following = false;
         Position = Anchor;
@@ -59,6 +66,7 @@ public sealed partial class Animal
         if (LastFed == Day) return Meal.AlreadyFed;
         bool before = Tame;
         LastFed = Day;
+        Affection = Math.Min(100, Affection + 4);
         Fullness = Math.Min(100, Fullness + 35);
         Trust = Math.Min(100, Trust + species.TrustPerMeal);
         Action = Activity.Eat;
@@ -72,6 +80,7 @@ public sealed partial class Animal
         Waiting = false;
         OreMark = null;
         Travel = null;
+        ChaseTime = 0;
         Anchor = Position = tile;
         Settled = true;
         Following = false;
@@ -162,6 +171,11 @@ public sealed partial class Animal
     private void Move(Tile next)
     {
         if (next.X != Position.X) FacingLeft = next.X < Position.X;
+        if (Position != next)
+        {
+            LastStepFrom=Position;
+            if (!Settled) RememberTrack(Position);
+        }
         Position = next;
     }
 }

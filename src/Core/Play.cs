@@ -43,6 +43,7 @@ public sealed partial class Animal
         EndPlay();
         if (LastPlay == Day) return PlayResult.Practice;
         LastPlay = Day;
+        Affection = Math.Min(100, Affection + 5);
         bool bonus = Map == Reserve.Outing(Day);
         Bond = Math.Min(12, Bond + (bonus ? 2 : 1));
         Energy = Math.Min(100, Energy + 10);
@@ -69,6 +70,7 @@ public sealed partial class Reserve
         if (!animal.Tame || !animal.Settled || animal.Due > 0 || night || animal.Map != map)
             return TeamResult.Ineligible;
         if (Animals.Count(a => a.Following) >= TeamSize) return TeamResult.Full;
+        animal.ChaseTime = 0;
         animal.Following = true;
         return TeamResult.Joined;
     }

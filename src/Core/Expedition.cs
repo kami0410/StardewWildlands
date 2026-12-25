@@ -114,6 +114,10 @@ public sealed partial class Animal
         return Waiting || Map != map || Position.Distance(farmer) > 12;
     }
 
+    public bool KeepLanding(string map, Tile owner, Func<Tile,bool> ground, Func<Tile,bool> occupied) =>
+        Following && !Waiting && Map==map && Position.Distance(owner) is >0 and <=5 &&
+        ground(Position) && !occupied(Position);
+
     public void Arrive(string map, Tile farmer, Tile? landing)
     {
         EndPlay();

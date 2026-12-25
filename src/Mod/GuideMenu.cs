@@ -16,7 +16,7 @@ public sealed partial class ModEntry
         private readonly ModEntry mod;
         private readonly List<(Rectangle Bounds, Action Click)> targets = new();
         private const int Rows = 6;
-        private int page, tab, focus = -1;
+        private int page, atlasPage, tab, focus = -1;
         private bool closed;
         private float scale;
         private int left, top;
@@ -92,6 +92,7 @@ public sealed partial class ModEntry
         public override void receiveScrollWheelAction(int direction)
         {
             if (tab == 0) ChangePage(direction < 0 ? 1 : -1);
+            if (tab == 1) atlasPage=1-atlasPage;
         }
 
         public override void receiveGamePadButton(Buttons button)
@@ -111,7 +112,7 @@ public sealed partial class ModEntry
             if (closed || !Context.IsWorldReady) return;
             targets.Clear();
             int w = Game1.uiViewport.Width, h = Game1.uiViewport.Height;
-            scale = Math.Min(1f, Math.Min((w-16)/856f,(h-16)/600f));
+            scale = Math.Min(Math.Clamp(mod.config.GuideScale,.75f,2.5f), Math.Min((w-16)/856f,(h-16)/600f));
             if (scale <= 0) return;
             left = (w-(int)(856*scale))/2;
             top = (h-(int)(600*scale))/2;
@@ -153,30 +154,35 @@ public sealed partial class ModEntry
             Fill(4,4,848,592,new Color(185,104,51));
             Fill(10,10,836,580,Cream);
             Fill(10,10,836,72,Forest);
-            Label(T("guide"),28,30,240,Cream);
-            string[] tabs = { "roster", "atlasTab", "outing" };
+            b.Draw(sheet,Box(22,21,48,48),new Rectangle(7*40+11,60*32+10,18,18),Color.White);
+            Label(T("guide"),76,30,132,Cream);
+            string[] tabs = { "roster", "atlasTab", "outing", "journal" };
             for (int i=0; i<tabs.Length; i++)
             {
                 int index = i;
-                Button(280+168*i,22,160,48,T(tabs[i]),() => tab=index,tab==i);
+                Button(214+143*i,22,137,48,T(tabs[i]),() => { tab=index; focus=-1; },tab==i);
             }
             Button(790,22,42,48,"×",Close);
             if (tab == 1)
             {
                 int y = 94;
-                foreach (var s in Species.All)
+                foreach (var s in Species.All.Skip(5*atlasPage).Take(5))
                 {
                     var group = Animals.Where(a => a.SpeciesId == s.Id).ToList();
                     bool local = s == Species.Encounter(Here,Game1.timeOfDay);
-                    Fill(24,y,808,62,local ? Gold : Paper);
-                    b.Draw(sheet,Box(30,y,78,62),Frame(0,s.ArtRow(true,false,Coat.Amber)),Color.White);
+                    Fill(24,y,808,78,local ? Gold : Paper);
+                    b.Draw(sheet,Box(29,y+4,88,70),Frame(0,s.ArtRow(true,false,Coat.Amber)),Color.White);
                     Label(T("species."+s.Id),122,y+3,185,Ink);
                     Label($"{T("map."+s.Habitat)}   {s.Start/100:00}:00–{s.End/100:00}:00",326,y+3,339,Ink);
-                    Label(T("special."+s.Id),122,y+31,540,Forest);
+                    Label(T("skill."+s.Id)+"  /  "+T("special."+s.Id),122,y+35,545,Forest);
                     if (group.Count > 0) Button(682,y+8,141,46,$"{T("roster")}  {group.Count}",()=> Select(group[0]));
                     else Label(T("unseen"),682,y+14,141,Ink,true);
-                    y+=65;
+                    y+=82;
                 }
+                Button(24,508,68,40,"<",()=>atlasPage=1-atlasPage);
+                Label($"{atlasPage+1} / 2",100,514,84,Ink,true);
+                Button(192,508,68,40,">",()=>atlasPage=1-atlasPage);
+                Label(T("tracksHelp"),282,514,532,Forest);
                 Label(T("atlasHelp"),32,552,790,Forest);
             }
             else if (tab == 2)
@@ -216,6 +222,42 @@ public sealed partial class ModEntry
                     Button(436,476,385,66,T("recall"),()=>Run(Command.Recall,team[0].Id));
                 }
                 Label(hint ?? T(team.Count==0?"teamHelp":"cycleHelp"),32,550,792,Ink);
+            }
+            else if (tab == 3)
+            {
+                var buddy=mod.Current;
+                Fill(24,98,808,153,Paper);
+                if (buddy!=null)
+                {
+                    b.Draw(sheet,Box(30,106,134,107),Frame(22+(int)(Now/450)%2,Row(buddy)),Color.White);
+                    Label(mod.NameOf(buddy)+(buddy.Star ? "  "+T("star") : ""),28,211,141,Ink,true);
+                    Label(T("mood."+buddy.Feeling())+"    "+T("love")+" "+buddy.Affection+"/100    "+
+                        T(buddy.Keeper==Game1.player.UniqueMultiplayerID ? "remembers" : "visit"),178,109,629,Forest);
+                    Label(T("skill."+buddy.SpeciesId)+"   "+T("special."+buddy.SpeciesId),178,142,638,Ink);
+                    var owned=new[]{buddy.Lodge,buddy.Tower,buddy.Pool};
+                    for (int i=0;i<3;i++)
+                    {
+                        var part=(Command)((int)Command.Lodge+i);
+                        var text=T("build"+part);
+                        b.Draw(sheet,Box(175+216*i,177,58,47),Frame(10+i,60),Color.White);
+                        if (owned[i] || !Context.IsMainPlayer)
+                            Label(owned[i] ? T("done")+text : text,231+216*i,188,145,Forest);
+                        else Button(230+216*i,179,147,48,text,()=>Run(part,buddy.Id),false,T("cost"+part));
+                    }
+                }
+                else Label(T("search"),44,153,758,Forest,true);
+                Label(hint ?? T("habitatHelp"),30,256,795,Ink);
+                var earned=mod.state.Badges;
+                Label(T("achievements")+"   "+earned.Count+" / 8",30,296,795,Forest);
+                foreach (var badge in Enum.GetValues<Badge>())
+                {
+                    int n=(int)badge, x=26+n%2*407,y=334+n/2*49;
+                    bool unlocked=earned.Contains(badge);
+                    Fill(x,y,397,43,unlocked ? Forest : Paper);
+                    b.Draw(sheet,Box(x+2,y-4,55,45),Frame(unlocked ? 15 : 14,60),Color.White*(unlocked ? 1f : .62f));
+                    Label(T("badge."+badge),x+54,y+6,333,unlocked ? Cream : Ink);
+                }
+                Label(T(mod.state.StarFriend==0 ? "secret" : "memory"),30,540,794,Forest);
             }
             else if (mod.Current is Animal a)
             {
@@ -257,7 +299,8 @@ public sealed partial class ModEntry
                     Do(Command.Breed,2,1,"pair","pairHelp");
                     Do(Command.Hunt,3,1,"huntKey","noHunt");
                 }
-                Label(hint ?? T(Context.IsMainPlayer?"rosterHelp":"host"),326,523,496,Forest);
+                Label(T("mood."+a.Feeling())+"   "+T("love")+" "+a.Affection+"   "+T("skill."+a.SpeciesId)+(a.Star ? "   "+T("star") : ""),326,514,495,Forest);
+                Label(hint ?? T(Context.IsMainPlayer?"rosterHelp":"host"),326,549,496,Ink);
             }
             else Label(T("search"),30,260,796,Ink,true);
             drawMouse(b);

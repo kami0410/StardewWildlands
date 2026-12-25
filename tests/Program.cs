@@ -169,7 +169,7 @@ Test("Refuses incompatible versions and duplicate identifiers", a =>
     var r=PairOfAdults();
     r.Schema=99;
     Check(!r.Valid());
-    r.Schema=5;
+    r.Schema=6;
     r.Animals[1].Id=1;
     Check(!r.Valid());
 });
@@ -352,7 +352,7 @@ Test("Curious and shy animals use different thresholds", a =>
     Think(a,new Tile(38,17),true);
     Check(a.Action==Activity.Approach);
 });
-Test("All seven species are independently discoverable at the listed times", a =>
+Test("All ten species are independently discoverable at the listed times", a =>
 {
     var r=new Reserve();
     foreach(var s in Species.All)
@@ -362,7 +362,7 @@ Test("All seven species are independently discoverable at the listed times", a =
         Check(wild.Map==s.Habitat && wild.Kind()==s && !r.CanDiscover(1,s));
         Check(wild.Feed(s,near,true)==Meal.Fed && wild.Trust==s.TrustPerMeal);
     }
-    Check(r.Valid() && r.Animals.Count==7);
+    Check(r.Valid() && r.Animals.Count==10);
 });
 Test("No cross-species mating or parent substitution", a =>
 {
@@ -450,7 +450,7 @@ Test("Sprite rows separate species, cubs, mane and equipment", a =>
     foreach(bool female in new[]{false,true})
     foreach(var fur in Enum.GetValues<Coat>())
         rows.Add(species.ArtRow(adult,female,fur));
-    Check(rows.SetEquals(Enumerable.Range(0,60)));
+    Check(rows.SetEquals(Enumerable.Range(0,85).Except(new[]{60})));
 });
 Reserve Team()
 {
@@ -561,7 +561,7 @@ Test("Upgrade RC2 records and reject unknown schemas", _ =>
     old.Quarry=near;
     old.HuntDay=20;
     var r=Reserve.FromV3(old);
-    Check(r.Schema==5 && r.Animals[0].Map=="Forest" && r.Animals[0].SpeciesId=="lion");
+    Check(r.Schema==6 && r.Animals[0].Map=="Forest" && r.Animals[0].SpeciesId=="lion");
     Check(r.Valid() && r.Quarry==null && r.HuntDay==20);
     try { Reserve.FromV3(r); Check(false); } catch(InvalidDataException) {}
 });
@@ -689,7 +689,7 @@ Test("RC3 migration and dungeon snapshot retain all team members and roles", _ =
     var old=Team();
     old.Schema=4;
     var r=Reserve.FromV4(old);
-    Check(r.Schema==5 && r.Valid() && r.Animals.All(a=>a.Role==MineRole.Guard));
+    Check(r.Schema==6 && r.Valid() && r.Animals.All(a=>a.Role==MineRole.Guard));
     var scout=r.Animals[1];
     scout.SwitchRole();
     scout.Arrive("UndergroundMine5",origin,near);
@@ -701,5 +701,181 @@ Test("RC3 migration and dungeon snapshot retain all team members and roles", _ =
     snapshot.Animals[0].Role=(MineRole)99;
     Check(!snapshot.Valid());
     try { Reserve.FromV4(snapshot); Check(false); } catch(InvalidDataException) {}
+});
+Test("RC4 reserve migration retains den, bond, pregnancy and role", a =>
+{
+    var r=PairOfAdults(); r.Schema=5;
+    Check(r.Pair(r.Animals[0])==PairResult.Ready);
+    r.Animals[1].Bond=9; r.Animals[1].Role=MineRole.Scout;
+    var next=Reserve.FromV5(JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(r))!);
+    Check(next.Schema==6 && next.Valid() && next.Animals[1].Role==MineRole.Scout);
+    Check(next.Animals[1].Affection==38 && next.Animals[0].Due==25);
+    Check(next.Dawn(25,random)==1 && next.Dawn(25,random)==0);
+    Check(next.Badges.Contains(Badge.Family));
+});
+Test("Unsupported schemas cannot be accepted as v5 or saved as v6", a =>
+{
+    foreach (var schema in new[]{-1,0,1,2,3,4,7,99})
+    {
+        var old=Team(); old.Schema=schema;
+        try { Reserve.FromV5(old); Check(false); } catch (InvalidDataException) {}
+        Check(old.Schema==schema && !old.Valid());
+    }
+});
+Test("Affection is bounded, daily and responds to hunger and rest", a =>
+{
+    a.Trust=100; a.Affection=97;
+    Check(a.Pet("Forest",near,5) && !a.Pet("Forest",near,5));
+    Check(a.Affection==100 && a.Feeling()==Mood.Devoted);
+    a.Energy=3; Check(a.Feeling()==Mood.Sleepy);
+    a.Fullness=0; Check(a.Feeling()==Mood.Hungry);
+    a.Fullness=80; a.Energy=40; a.Trust=0;
+    Check(a.Feeling()==Mood.Wary);
+});
+Test("Keeper greeting and grooming stay within the den", a =>
+{
+    var cat=PairOfAdults().Animals[0];
+    cat.Affection=60; cat.Keeper=73;
+    var seen=new HashSet<Activity>();
+    for(int i=0;i<250;i++)
+    {
+        cat.HomeLife(cat.Anchor,73,null,_=>true,random);
+        seen.Add(cat.Action);
+    }
+    Check(seen.IsSupersetOf(new[]{Activity.Groom,Activity.Roll,Activity.Cuddle}));
+    cat.Action=Activity.Rest;
+    for(int i=0;i<100;i++)
+    {
+        cat.HomeLife(cat.Anchor,71,null,_=>true,random);
+        Check(cat.Action!=Activity.Cuddle);
+    }
+});
+Test("A missed day cannot duplicate the adult milestone", a =>
+{
+    a.Age=13; a.Advance(tiger,8); Check(a.Milestone && a.Age==16);
+    a.Milestone=false; a.Advance(tiger,10); Check(!a.Milestone);
+});
+Test("Lodge, tower and pool require proximity, material, order and unique installation", a =>
+{
+    var cat=PairOfAdults().Animals[0];
+    Check(!cat.Build(Facility.Tower,cat.Anchor,"(O)709",5));
+    Check(!cat.Build(Facility.Lodge,far,"(O)388",30));
+    Check(!cat.Build(Facility.Lodge,cat.Anchor,"(O)388",29));
+    Check(!cat.Build(Facility.Lodge,cat.Anchor,"(O)390",30));
+    foreach (var kind in Enum.GetValues<Facility>())
+    {
+        var cost=Animal.Cost(kind);
+        Check(cat.Build(kind,cat.Anchor,cost.Item,cost.Count));
+        Check(!cat.Build(kind,cat.Anchor,cost.Item,cost.Count));
+    }
+    cat.Energy=30; cat.Enclosed=true; cat.Advance(tiger,21);
+    Check(cat.Fullness==65 && cat.Energy==100);
+});
+Test("Enrichment gives one reward per day and a fenced habitat badge", a =>
+{
+    var r=PairOfAdults(); var cat=r.Animals[0];
+    cat.Lodge=cat.Tower=cat.Pool=cat.Enclosed=true; cat.Energy=50;
+    for(int i=0;i<100;i++) cat.HomeLife(null,0,null,_=>true,random);
+    Check(cat.Energy==58 && cat.Affection==2 && cat.LastRest==cat.Day);
+    r.UpdateJournal(); Check(r.Badges.Contains(Badge.Sanctuary));
+});
+Test("Home hunting is bounded to one vole per day; no hunting on a blocked tile", a =>
+{
+    var cat=PairOfAdults().Animals[0];cat.Fullness=5;
+    Check(!cat.HomeLife(null,0,null,_=>false,random) && cat.Fullness==5);
+    for (int i=0;i<100;i++) cat.HomeLife(null,0,null,_=>true,random);
+    Check(cat.Fullness==23 && cat.LastCatch==cat.Day);
+});
+Test("Tracks keep six most recent distinct steps", a =>
+{
+    for (int i=0;i<50;i++) a.RememberTrack(new Tile(i,6));
+    Check(a.Trail.Count==6 && a.Trail[0].X==44);
+    a.Advance(tiger,6); Check(a.Trail.Count==0);
+});
+Test("Forest secret requires friendship, bond, proximity and twilight", a =>
+{
+    var team=Team(); var cat=team.Animals[0];
+    cat.Arrive("Forest",origin,near);cat.Affection=59;cat.Bond=4;
+    Check(team.StarEvent("Forest",1900,origin)==null);
+    cat.Affection=60;cat.Bond=3;Check(team.StarEvent("Forest",1900,origin)==null);cat.Bond=4;
+    Check(team.StarEvent("Farm",1900,origin)==null && team.StarEvent("Forest",2100,origin)==null);
+    Check(team.StarEvent("Forest",1900,far)==null);
+    Check(team.StarEvent("Forest",1950,origin)==cat && cat.Star && team.Valid());
+    var saved=JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(team))!;
+    Check(saved.StarEvent("Forest",1900,origin)==null && saved.Badges.Contains(Badge.Starlight));
+});
+Test("Animal actions and life values fail closed", a =>
+{
+    var r=Team();var cat=r.Animals[0];
+    cat.Affection=101;Check(!r.Valid());cat.Affection=0;cat.Action=(Activity)255;
+    Check(!r.Valid());cat.Action=Activity.Rest;cat.Pool=true;Check(!r.Valid());
+    cat.Pool=false; r.Badges.Add((Badge)88); Check(!r.Valid());
+});
+Test("Guard profiles differ by species and combo", a =>
+{
+    a.SpeciesId="leopard"; Check(Skills.Plan(a,false,false,34).Critical);
+    Check(!Skills.Plan(a,false,false,35).Critical);
+    a.Skill=25;Check(Skills.Plan(a,false,false,59).Critical);
+    a.SpeciesId="tiger";Check(Skills.Plan(a,false,false,50).Radius==2);
+    a.SpeciesId="bear";Check(Skills.Plan(a,false,false,50).StunMs==1200);
+    a.SpeciesId="snow";Check(Skills.Plan(a,false,false,50).Restore==4);
+    a.SpeciesId="wolf";Check(Skills.Plan(a,true,true,50).Bonus-Skills.Plan(a,false,false,50).Bonus==11);
+});
+Test("Passive exploration gates", a =>
+{
+    var cat=Team().Animals[0];Check(Skills.CanExplore(cat));
+    cat.Role=MineRole.StayClose;Check(!Skills.CanExplore(cat));
+    cat.Role=MineRole.Scout;cat.Energy=4;Check(!Skills.CanExplore(cat));
+    cat.Energy=40;cat.Waiting=true;Check(!Skills.CanExplore(cat));
+});
+Test("Movement update is atomic; missing revisions require a full state", a =>
+{
+    var r=Team();var changed=Team().Animals[0];changed.Energy=46;
+    var delta=new Movement { Revision=1,Changed={changed} };
+    Check(delta.TryApply(r,out var next) && r.Animals[0].Energy==60 && next.Animals[0].Energy==46);
+    Check(!delta.TryApply(next,out _));
+    delta.Revision=4;Check(!delta.TryApply(next,out _));
+    delta.Revision=2;delta.Changed.Add(changed);Check(!delta.TryApply(next,out _));
+    delta.Changed.Clear();delta.Changed.Add(new Animal { Id=999 });Check(!delta.TryApply(next,out _));
+});
+Test("Full ten-species reserve roundtrip and capacity", a =>
+{
+    var r=new Reserve();
+    foreach(var s in Species.All)
+    {
+        for (int i=0;i<8;i++) r.Animals.Add(new Animal{Id=r.Animals.Count+1,SpeciesId=s.Id,Age=20,Day=20,Settled=true,Trust=100});
+        Check(r.SlotsFor(s)==0 && !r.CanDiscover(20,s));
+    }
+    r.UpdateJournal();
+    var data=JsonSerializer.Serialize(r);
+    var read=JsonSerializer.Deserialize<Reserve>(data)!;
+    Check(read.Valid() && read.Animals.Count==80 && read.Badges.Contains(Badge.Explorer));
+    read.Animals.Add(new Animal{Id=81});Check(!read.Valid());
+});
+Test("Regroup preserves a safe teammate when enemies obstruct new landings", a =>
+{
+    var scout=Team().Animals[1];
+    scout.Arrive("UndergroundMine5",origin,near);
+    Check(scout.KeepLanding("UndergroundMine5",origin,_=>true,_=>false));
+    Check(!scout.KeepLanding("UndergroundMine6",origin,_=>true,_=>false));
+    Check(!scout.KeepLanding("UndergroundMine5",origin,_=>false,_=>false));
+    Check(!scout.KeepLanding("UndergroundMine5",origin,_=>true,_=>true));
+    Check(!scout.KeepLanding("UndergroundMine5",far,_=>true,_=>false));
+    scout.Arrive("UndergroundMine5",origin,null);
+    Check(!scout.KeepLanding("UndergroundMine5",origin,_=>true,_=>false));
+});
+Test("Lodge reduces hunger even at full satiety", a =>
+{
+    var cat=PairOfAdults().Animals[0];
+    cat.Fullness=100;cat.Lodge=true;cat.Advance(tiger,21);
+    Check(cat.Fullness==85);
+});
+Test("A two-step turn exposes its reachable waypoint", a =>
+{
+    var cat=Team().Animals[0];
+    cat.Position=new Tile(3,3);
+    var tiles=new[]{new Tile(4,3),new Tile(4,4)};
+    cat.Pursue(new Tile(5,5),Activity.Guard,t=>tiles.Contains(t));
+    Check(cat.LastStepFrom==tiles[0] && cat.Position==tiles[1]);
 });
 Console.WriteLine($"{passes} scenarios passed.");

@@ -9,7 +9,7 @@ namespace StardewWildlands;
 
 public sealed partial class ModEntry
 {
-    private enum Command { Feed, Pet, Home, Improve, Breed, Follow, Hunt, Play, Recall, Name, Rally }
+    private enum Command { Feed, Pet, Home, Improve, Breed, Follow, Hunt, Play, Recall, Name, Rally, Lodge, Tower, Pool }
 
     private Rectangle Paw => new(Math.Clamp(config.PawX,0,Math.Max(0,Game1.uiViewport.Width-52)),
         Math.Clamp(config.PawY,0,Math.Max(0,Game1.uiViewport.Height-52)),52,52);
@@ -68,6 +68,22 @@ public sealed partial class ModEntry
 
         switch (command)
         {
+            case Command.Lodge:
+            case Command.Tower:
+            case Command.Pool:
+                if (Here!="Farm" || !a.Settled || Player.Distance(a.Anchor)>3) { Say("denNear"); return; }
+                if (a.Following) { Say("sendHome"); return; }
+                if (state.Animals.Any(t=>t.Settled && t.Anchor==a.Anchor && t.Id<a.Id))
+                { Say("ownDen"); return; }
+                var material=Game1.player.ActiveObject;
+                var part=Enum.Parse<Facility>(command.ToString());
+                if (material==null || !a.Build(part,Player,material.QualifiedItemId,material.Stack))
+                { Say("cost"+part); return; }
+                int amount=Animal.Cost(part).Count;
+                if (material.Stack==amount) Game1.player.removeItemFromInventory(material);
+                else material.Stack-=amount;
+                Say("built");
+                break;
             case Command.Name:
                 if (!a.Tame) { Say("wild"); return; }
                 Game1.activeClickableMenu = new NamingMenu(name =>
@@ -132,7 +148,12 @@ public sealed partial class ModEntry
                 Say(ok ? "toss" : "noToss");
                 break;
             case Command.Pet:
-                Say(a.Pet(Here, Player, Today) ? "pet" : "noPet");
+                if (a.Pet(Here, Player, Today))
+                {
+                    a.Keeper=Game1.player.UniqueMultiplayerID;
+                    Say("pet");
+                }
+                else Say("noPet");
                 break;
             case Command.Hunt:
                 Tile? site = Nearby(Player, 7).Where(t => t.Distance(Player) >= 4 && Clear(Game1.currentLocation, t))
@@ -143,10 +164,15 @@ public sealed partial class ModEntry
             case Command.Feed:
                 if (Here != a.Map || a.Waiting) { Say("differentMap"); return; }
                 var meal = a.Feed(a.Kind(), Player, Fish);
-                if (meal is Meal.Fed or Meal.Tamed) Game1.player.reduceActiveItemByOne();
+                if (meal is Meal.Fed or Meal.Tamed)
+                {
+                    a.Keeper=Game1.player.UniqueMultiplayerID;
+                    Game1.player.reduceActiveItemByOne();
+                }
                 Say(meal.ToString());
                 break;
         }
+        state.UpdateJournal();
         Sync();
     }
 }

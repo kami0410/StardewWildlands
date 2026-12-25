@@ -50,12 +50,15 @@ public sealed partial class Animal
         Following = false;
         Action = Activity.Rest;
         Position = Anchor;
+        ChaseTime=0;
     }
 
     public bool Pet(string map, Tile tile, int day)
     {
         if (Waiting || !Tame || Day != day || PetDay == day || Map != map || tile.Distance(Position) > 2) return false;
         PetDay = day;
+        Affection = Math.Min(100, Affection + 6);
+        Gesture = 3;
         Energy = Math.Min(100, Energy + 15);
         return true;
     }
@@ -64,7 +67,7 @@ public sealed partial class Animal
     {
         if (!CanWork || task is not (Activity.Guard or Activity.Hunt)) return false;
         Action = task;
-        int steps = task == Activity.Hunt ? Kind().Pursuit : 1;
+        int steps = task == Activity.Hunt ? Kind().Pursuit : Skills.Stride(SpeciesId);
         for (int i = 0; i < steps && Position.Distance(target) > 1; i++)
             Move(FindStep(target, 1, clear));
         return Position.Distance(target) <= 1;
@@ -83,7 +86,7 @@ public sealed partial class Animal
 public sealed partial class Reserve
 {
     public const int Limit = 8;
-    public int Schema { get; set; } = 5;
+    public int Schema { get; set; } = 6;
     public long Revision { get; set; }
     public List<Animal> Animals { get; set; } = new();
     public int HuntDay { get; set; } = -1;
@@ -95,7 +98,7 @@ public sealed partial class Reserve
     public static Reserve FromV4(Reserve old)
     {
         if (old.Schema != 4) throw new InvalidDataException("Unsupported v4 save");
-        old.Schema = 5;
+        old.Schema = 6;
         if (!old.Valid()) throw new InvalidDataException("Invalid v4 reserve");
         return old;
     }
@@ -104,7 +107,7 @@ public sealed partial class Reserve
     {
         if (old.Schema != 3 || old.Animals.Count(a => a.Following) > 1)
             throw new InvalidDataException("Unsupported v3 save");
-        old.Schema = 5;
+        old.Schema = 6;
         old.EndHunt(); // No leader was stored in v3. Preserve the day's quota.
         if (!old.Valid()) throw new InvalidDataException("Invalid v3 reserve");
         return old;
@@ -114,7 +117,7 @@ public sealed partial class Reserve
     {
         if (old.Schema != 2 || old.Animals.Any(a => a.SpeciesId != Species.Tiger.Id))
             throw new InvalidDataException("Unsupported v2 save");
-        old.Schema = 5;
+        old.Schema = 6;
         old.EndHunt();
         if (!old.Valid()) throw new InvalidDataException("Invalid v2 reserve");
         return old;
@@ -135,8 +138,8 @@ public sealed partial class Reserve
 
     public bool Valid()
     {
-        if (Schema != 5 || Animals == null || Animals.Count > Limit * Species.All.Count ||
-            Animals.Any(a => a == null || a.Version != 1 || !Species.All.Any(s => s.Id == a.SpeciesId) ||
+        if (Schema != 6 || Revision is < 0 or long.MaxValue || !JournalValid() || Animals == null || Animals.Count > Limit * Species.All.Count ||
+            Animals.Any(a => a == null || a.Version != 1 || !a.LifeValid() || !Species.All.Any(s => s.Id == a.SpeciesId) ||
                 a.Bond is < 0 or > 12 || a.Day < 0 || a.Carrying && !a.Playing.HasValue ||
                 a.Playing is Toy toy && (!a.Following || !Enum.IsDefined(toy) || a.SecondsLeft is < 0 or > 30) ||
                 !Enum.IsDefined(a.Role) || a.Waiting && !a.Following ||
@@ -271,9 +274,11 @@ public sealed partial class Reserve
             Animals.Add(new Animal { Id = NextId(), SpeciesId = mother.SpeciesId, Day = day, Age = day - mother.Due, Settled = true,
                 Trust = 100, Position = mother.Anchor, Anchor = mother.Anchor, Female = rng.Next(2) == 0,
                 Mother = mother.Id, Father = father.Id, Nature = (Temperament)rng.Next(4), White = Inherit(mother.White, father.White, rng),
+                Star = rng.Next(mother.Star || father.Star ? 8 : 64) == 0,
                 Gold = Inherit(mother.Gold, father.Gold, rng) });
             mother.Due = mother.Mate = 0;
         }
+        UpdateJournal();
         if (HuntDay != day) EndHunt();
         return Animals.Count - before;
     }

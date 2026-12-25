@@ -1,8 +1,8 @@
 {
   "Name": "Stardew Wildlands",
   "Author": "Stardew Wildlands",
-  "Version": "1.0.0-rc.4",
-  "Description": "Track, raise and travel with seven species of wild cats.",
+  "Version": "2.0.0-beta.1",
+  "Description": "Track, raise and explore with ten wild species, each with a unique combat style.",
   "UniqueID": "Wildlands.Wildlife",
   "EntryDll": "StardewWildlands.dll",
   "MinimumApiVersion": "4.4.0",

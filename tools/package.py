@@ -22,14 +22,14 @@ change = read("content/content.json")["Changes"][0]
 require(change["Target"] == "Mods/" + mod["UniqueID"] + "/Cats", "asset key")
 art = Path("content", change["FromFile"])
 data = art.read_bytes()
-require(data[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",data[16:24]) == (400,1952), "atlas")
+require(data[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",data[16:24]) == (960,2720), "atlas")
 def tokens(locale):
     return {k:sorted(re.findall(r"\{\{.*?\}\}",v)) for k,v in read(f"src/Mod/i18n/{locale}.json").items()}
 require(tokens("default") == tokens("zh"), "localization parity")
 
 labels = tokens("default")
 require(len({k.casefold() for k in labels}) == len(labels), "ambiguous translation key")
-for group,prefix in [("Activity","ai."),("MineRole","job."),("Meal",""),("Coat",""),("PairResult",""),("Temperament","trait.")]:
+for group,prefix in [("Mood","mood."),("Badge","badge."),("Activity","ai."),("MineRole","job."),("Meal",""),("Coat",""),("PairResult",""),("Temperament","trait.")]:
     domain = "\n".join(path.read_text() for path in Path("src/Core").glob("*.cs"))
     names = re.search(r"enum "+group+r"\s*\{([^}]+)\}",domain).group(1)
     for key in names.split(","):
@@ -43,6 +43,12 @@ for key in ("roster","atlasTab","outing","play.Returned","play.Bonus","play.Prac
 mod_sources = "\n".join(path.read_text() for path in Path("src/Mod").glob("*.cs"))
 require(not re.search(r"SButton\.[A-Z]\b|Keys\.[A-Z]\b",mod_sources), "letter shortcut in Wildlands")
 require(all(not any("Key" in token for token in values) for values in labels.values()), "shortcut placeholder")
+
+for key in ("tiger","leopard","snow","lion","jaguar","cheetah","cougar","wolf","bear","fox"):
+    for prefix in ("species.","skill.","special."):
+        require(prefix+key in labels, "missing species label "+prefix+key)
+for key in ("Lodge","Tower","Pool"):
+    require("cost"+key in labels and "build"+key in labels,"missing facility "+key)
 
 files = {}
 for name in [mod["EntryDll"], "Wildlands.Core.dll"]:
