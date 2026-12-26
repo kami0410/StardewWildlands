@@ -250,7 +250,7 @@
   "settings.paw": "Show paw button",
   "settings.paw.help": "Hidden by default. Hidden buttons do not take clicks.",
   "settings.direct": "Interact up close",
-  "settings.direct.help": "Use right-click or the controller action button within two tiles of an animal or den.",
+  "settings.direct.help": "Right-click an animal or den. The controller action button opens the guide.",
   "settings.scale": "Maximum guide scale",
   "settings.tracking": "Discovery and tracks",
   "settings.alerts": "Discovery notices",
@@ -266,5 +266,7 @@
   "settings.guard": "Allow guarding",
   "settings.guard.help": "Adult guards attack slimes and bats. Controlled by the host in co-op.",
   "settings.pickup": "Cheetah auto-pickup",
-  "settings.pickup.help": "In single player, cheetahs collect ordinary nearby drops."
+  "settings.pickup.help": "In single player, cheetahs collect ordinary nearby drops.",
+  "settings.quick": "Quick care on right-click",
+  "settings.quick.help": "With fish, feed within three tiles. With empty hands or a tool, pet within two. Disable to only open the guide."
 }

@@ -980,4 +980,38 @@ Test("No footprints for a settled, absent or waiting animal", a =>
     a.Waiting=false; a.Settled=true;
     Check(!trail.Active(a,"Farm",1));
 });
+Test("Right-click maps the displayed body back through scale and horizontal flip", _ =>
+{
+    Check(CompanionClick.Pixel(34,-58,2,false)==25*80+57);
+    Check(CompanionClick.Pixel(-35,-58,2,true)==25*80+57);
+    Check(CompanionClick.Pixel(80,0,2,false)==-1 && CompanionClick.Pixel(0,-55,1,true)==-1);
+    Check(CompanionClick.Pixel(0,0,0,false)==-1);
+});
+Test("Fish right-click feeds within three tiles and never feeds twice", a =>
+{
+    Interaction Click(Tile t)=>CompanionClick.Resolve(a,"Forest",t,false,true,true,false,5);
+    Check(Click(far)==Interaction.None);
+    var edge=new Tile(33,17);
+    Check(Click(edge)==Interaction.Feed && a.Feed(tiger,edge,true)==Meal.Fed);
+    Check(Click(edge)==Interaction.Guide);
+});
+Test("Quick pet requires an eligible hand, tame animal and two tiles", a =>
+{
+    Interaction Click(bool hand,Tile t)=>CompanionClick.Resolve(a,"Forest",t,false,true,false,hand,5);
+    Check(Click(true,near)==Interaction.Guide);
+    a.Trust=100;
+    Check(Click(false,near)==Interaction.Guide && Click(true,far)==Interaction.None);
+    Check(Click(true,near)==Interaction.Pet && a.Pet("Forest",near,5));
+    Check(Click(true,near)==Interaction.Guide);
+});
+Test("Clicking a den or disabling quick care never spends inventory", a =>
+{
+    a.Trust=100; a.Settled=true; a.Following=true; a.Travel="Forest";
+    Check(CompanionClick.Resolve(a,"Farm",near,true,true,true,false,5)==Interaction.Guide);
+    Check(CompanionClick.Resolve(a,"Farm",far,true,true,true,false,5)==Interaction.None);
+    Check(CompanionClick.Resolve(a,"Forest",near,false,false,true,false,5)==Interaction.Guide);
+    Check(CompanionClick.Resolve(a,"Farm",near,false,true,true,false,5)==Interaction.None);
+    a.Waiting=true;
+    Check(CompanionClick.Resolve(a,"Forest",near,false,true,true,false,5)==Interaction.None);
+});
 Console.WriteLine($"{passes} scenarios passed.");

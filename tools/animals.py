@@ -47,38 +47,51 @@ def frame(k, coat, cub, mane, pose):
             oval(x-2,y-4,3,2,base)
             return
         if fox or wolf:
-            # Brush trails behind the pelvis and flexes at the root.
-            tip=(20 if not cub else 23)+turn if fox else 39+turn
-            poly(mark,(x+2,y-2),(13,tip-4),(6,tip-4),(2,tip-10),(2,tip+1),(4,tip+9),
-                 (11,tip+13),(x,y+4))
-            poly(base,(x+1,y),(14,tip-3),(7,tip-2),(3,tip-6),(4,tip+4),(10,tip+9),(x, y+3))
+            # The fox sweeps its plume up, the wolf carries a heavy brush low.
+            t=(20 if not cub else 23)+turn
             if fox:
-                poly(pale,(2,tip-9),(6,tip-4),(11,tip-4),(9,tip),(12,tip+3),(8,tip+3),
-                     (8,tip+8),(4,tip+6),(2,tip+2))
-                line(light,2,(13,tip-3),(17,tip-1),(21,y))
+                poly(mark,(x+3,y-2),(15,t+1),(9,t-1),(2,t-8),(2,t+3),(5,t+10),
+                     (9,t+13),(9,t+11),(14,t+16),(x+3,y+6))
+                poly(base,(x+2,y-1),(15,t+2),(6,t),(5,t+6),(12,t+12),(12,t+10),(x,y+4))
+                poly(light,(x,y-1),(15,t+2),(9,t+1),(11,t+5),(14,t+4),(14,t+6))
+                poly(buff,(2,t-8),(8,t-2),(13,t+1),(10,t+3),(13,t+6),(9,t+6),(10,t+10),(5,t+9),(2,t+3))
+                poly(pale,(2,t-8),(7,t-2),(11,t),(8,t+2),(11,t+4),(7,t+4),(8,t+8),(4,t+5),(2,t))
             else:
-                poly(shade,(2,tip+2),(6,tip-3),(12,tip-4),(10,tip+2),(8,tip+6),(5,tip+8))
-                poly(mark,(2,tip+1),(5,tip+5),(9,tip+7),(6,tip+8),(11,tip+12),(5,tip+10))
+                t=y+14+turn//2
+                poly(mark,(x+1,y-4),(10,y-2),(5,y+3),(2,t),(6,t-1),(4,t+2),(12,t-1),(x+4,y+3))
+                poly(shade,(x,y-3),(10,y-1),(5,t-7),(5,t-3),(9,t-5),(8,t-2),(15,t-6),(x+3,y+1))
+                poly(base,(x,y-3),(11,y),(6,t-7),(10,t-9),(10,t-6),(x+1,y+1))
+                line(light,1,(x,y-3),(12,y-1),(9,y+2))
             return
-        height=[16,11,16,12,9,14,7][k]
-        t=y-height+turn
-        w=[5,4,7,3,5,4,5][k]
-        path=[(x+1,y),(14,y+3),(10,y+2),(7,y-2),(6,t+3),(9,t),(12,t+1)]
-        if k==2:
-            path=[(x+1,y),(13,y+4),(8,y+2),(6,y-4),(7,t+4),(11,t),(14,t+2)]
-        if k in (5,6):
-            path=[(x+1,y-2),(14,y+3),(10,y+6),(6,y+4),(6,y-1),(7,t+6),(10,t+5)]
-        line(ink,w+2,*path)
-        line(shade,w,*path)
-        line(light,w-2,*[(a,b-1) for a,b in path])
-        if k in (0,1,2,4,5):
-            if k!=5:line(mark,2,(6-w//2,t+4),(6+w//2,t+5))
-            line(mark,2,(10,y),(8,y+4))
-            if k!=5: line(mark,2,(12,y+1),(13,y+5))
-        oval(*path[-1],3 if k in (2,3) else 2,3 if k==3 else 2,mark)
+        # Flex the tail around the hock. Pigment bands follow the local tangent.
+        t=y-[16,19,22,13,6,8,16][k]+turn
+        t=max(t,9 if k==2 else 7)
+        w=[5,4,9,3,5,4,5][k]
+        path=[(x+1,y),(14,y+3),(9,y+2),(6,y-3),(6,t+4),(9,t),(13,t+1)]
+        if k==1:path=[(x,y),(11,y+1),(6,y-4),(5,t+6),(8,t+1),(13,t),(16,t+3)]
+        if k==2:path=[(x,y+1),(12,y+3),(9,y),(8,y-7),(9,t+6),(12,t+1),(18,t),(23,t+3)]
+        if k==4:path=[(x,y),(14,y+4),(10,y+4),(7,y+1),(7,t+2),(10,t)]
+        if k==5:path=[(x,y),(13,y+6),(8,y+7),(6,y+4),(6,t+3),(7,t),(10,t+1)]
+        if k==6:path=[(x,y),(14,y+4),(9,y+4),(6,y+1),(5,t+5),(8,t+1),(12,t)]
+        for color,r,offset in [(ink,w+2,0),(shade,w,0),(base,w-1,-1),(light,max(1,w-3),-1)]:
+            points=[(u,v+offset) for u,v in path]
+            line(color,r,*points)
+            for a,b in points[1:]:oval(a,b,(r-1)//2,(r-1)//2,color)
+        if k not in (3,6):
+            for i in ([2,3,4,5] if k==2 else [2,3,4] if k!=4 else [2,4]):
+                a,b=path[i-1];u,v=path[i];e,f=path[i+1]
+                ratio=(w-1)*.5/max(1,((e-a)**2+(f-b)**2)**.5)
+                dx,dy=round((b-f)*ratio),round((e-a)*ratio)
+                line(mark if k==2 else ink,2,(u-dx,v-dy),(u+dx,v+dy))
+                if k==2:line(shade,1,(u,v),(u+dx,v+dy))
+        u,v=path[-1]
         if k==3:
-            poly(mark,(10,t-1),(15,t-3),(13,t+3),(10,t+3))
-            line(shade,1,(10,t),(13,t-1))
+            poly(mark,(u-4,v),(u-1,v-4),(u+4,v-4),(u+3,v-2),(u+5,v+2),(u,v+3),(u-3,v+2))
+            line(shade,2,(u-2,v),(u,v-2),(u+2,v-2))
+        else:
+            if k in (1,2,5):oval(u-2,v-1,2,2,pale)
+            oval(u,v,4 if k==2 else 2,4 if k==2 else 2,mark if k==2 else ink)
+            if k==2:line(shade,2,(u-2,v-2),(u+1,v-2),(u+2,v))
 
     def foot(x,y,dx,back,far,low,raise_by=0):
         width=5 if bear else 3 if k in (5,9) or cub else 4
@@ -98,31 +111,65 @@ def frame(k, coat, cub, mane, pose):
         line(shade if not far else mark,1,(u-width+1,h+4),(u+width,h+4))
         if not far:
             line(buff if k not in (8,9) else shade,1,(ankle+2,h+3),(ankle+2,h+4))
-        if k==0:line(mark,2,(knee-width+1,h-5),(knee+1,h-4))
-
-    def coat_marks(x,y,length,height):
         if k==0:
-            for a in (0,8,16):
-                poly(mark,(x+a,y+1),(x+a+4,y),(x+a+6,y+3),(x+a+4,y+2),
-                     (x+a+4,y+8),(x+a+1,y+12),(x+a+1,y+5))
-            line(mark,2,(x-2,y+9),(x+1,y+12),(x,y+15))
-            line(mark,2,(x+11,y+12),(x+14,y+14),(x+15,y+17))
-        elif k in (1,2,4,5):
-            for i in range(3):
-                for j in range(4):
-                    u=x+7*j+3*(i%2)
-                    v=y+3+6*i+((j*3+i*2)%4)-1
-                    if v>=y+height-2 or u>x+length-3:continue
-                    if k==5:oval(u,v,1,1,mark)
-                    elif k==2 and (i+j)%2==0:
-                        line(mark,2,(u-2,v),(u-1,v-2),(u+2,v-1),(u+2,v+1))
-                        spot(u,v+2,shade)
-                    elif (i+j)%3==1:line(mark,2,(u,v),(u+1,v+1))
-                    else:
-                        oval(u,v,3 if k==4 else 2,2,mark)
-                        oval(u,v,2 if k==4 else 1,1,shade if k==4 else base)
-                        spot(u+2,v,base)
-                        if k==4:spot(u,v,ink)
+            line(ink,2,(knee-width+1,h-5),(knee+1,h-4))
+            line(mark,1,(ankle-3,h-2),(ankle,h-1))
+        if k in (1,2,4,5):
+            for a,b in [(-1,-6),(1,-3),(-1,-1)]:
+                line(mark,1,(knee+a,h+b),(knee+a+1,h+b))
+        if fox:
+            line(ink,4,(knee,h-5),(ankle,h+1))
+            line(mark,2,(knee+1,h-5),(ankle+1,h+1))
+        if bear:
+            for a in (1,3,5):spot(ankle+a,h+3,rim)
+
+    def coat_marks(x,y,length):
+        if k==0:
+            for a,b in [(0,1),(8,0),(17,1)]:
+                u=x+a;v=y+b
+                poly(ink,(u-2,v),(u+3,v),(u+2,v+3),(u+4,v+6),(u+3,v+10),
+                     (u,v+14),(u+1,v+9),(u,v+5))
+                if a==8:poly(ink,(u+1,v+8),(u+5,v+4),(u+6,v+2),(u+5,v+7))
+            poly(ink,(x-4,y+5),(x-1,y+9),(x-1,y+11),(x-5,y+8))
+            poly(mark,(x+5,y+17),(x+5,y+13),(x+7,y+10),(x+8,y+15))
+            poly(ink,(x+13,y+17),(x+11,y+14),(x+14,y+10),(x+13,y+14),(x+16,y+17))
+        elif k==4:
+            # Wide rosettes with their own dark central spots.
+            for a,b in [(1,5),(11,6),(4,15),(15,15),(21,4)]:
+                if a>length-4:continue
+                u=x+a;v=y+b
+                oval(u,v,4,4,ink)
+                oval(u,v,3,2,base)
+                line(shade,1,(u-2,v-2),(u+1,v-2))
+                line(ink,2,(u-1,v),(u,v))
+                spot(u+3,v+1,ink)
+                spot(u-3,v-1,ink)
+                spot(u+1,v+4,base)
+            for a,b in [(5,1),(16,2),(-4,10),(9,12),(10,18),(18,9)]:
+                oval(x+a,y+b,1,1,ink)
+        elif k in (1,2):
+            # Small broken rings on leopard, larger smoky markings on snow.
+            color=ink if k==1 else mark
+            for i,(a,b) in enumerate([(1,4),(8,5),(16,4),(22,6),(-2,11),(5,12),(13,11),(20,13)]):
+                if a>length-4:continue
+                u=x+a;v=y+b
+                r=3 if k==2 or i in (1,5) else 2
+                oval(u,v,r,2,color)
+                oval(u,v,r-1,1,base if k==1 else light)
+                line(color,1,(u-r,v),(u-r+1,v+1))
+                if i%3!=0:spot(u+r,v,base)
+                spot(u+1,v-2,color)
+            for a,b in [(-4,7),(4,8),(12,2),(10,14),(1,16),(16,15),(16,8)]:
+                line(color,1,(x+a,y+b),(x+a+1,y+b+1))
+        elif k==5:
+            for a,b in [(0,3),(5,2),(10,4),(16,3),(22,3),(-4,6),(3,7),(8,8),
+                        (14,7),(19,6),(24,8),(-1,11),(5,11),(18,10),(23,12)]:
+                if a<length-2:
+                    d.rectangle((x+a,y+b,x+a+1,y+b+1),ink)
+                    if a%2:spot(x+a+2,y+b,ink)
+        elif k in (3,6) and cub:
+            for a,b in [(0,4),(6,3),(11,5),(15,3),(2,10),(9,9),(14,11),(18,8)]:
+                oval(x+a,y+b,1,1,shade)
         elif k==7:
             poly(shade,(x-3,y+2),(x+6,y),(x+19,y+1),(x+24,y-3),(x+23,y+10),
                  (x+18,y+7),(x+16,y+10),(x+12,y+6),(x+11,y+8),(x+5,y+4))
@@ -135,7 +182,7 @@ def frame(k, coat, cub, mane, pose):
     def head(x,y,closed=False,front=False,back=False):
         # Layer near and far ears, cheek tufts, mask and raised muzzle.
         dx=0 if front else (3 if cub or bear else 5)
-        w=15 if k in (0,2,4,8) or cub else 13
+        w=max(14 if cub else 0,[15,13,15,13,16,12,13,14,16,12][k])
         if mane:
             for m in range(15):
                 a=2*pi*m/15
@@ -159,6 +206,7 @@ def frame(k, coat, cub, mane, pose):
         for side in (-1,1):
             u=x+side*(w-4)
             v=y-9
+            if bear:v-=2
             if fox or wolf:
                 top=v-(12 if fox else 11)
                 poly(ink,(u-side*7,v),(u+side*4,top),(u+side*6,top+1),
@@ -167,11 +215,14 @@ def frame(k, coat, cub, mane, pose):
                 poly('#da8477' if not back else light,(u-side*3,v),(u+side*3,top+5),
                      (u+side*3,v+2),(u-side*3,v+2))
                 line(light,2,(u-side*6,v),(u+side*2,top+2))
+                if fox:poly(ink,(u+side,top+4),(u+side*5,top),(u+side*5,top+6))
             else:
-                r=6 if bear or k==6 else 5
+                r=6 if bear or k==6 else 4 if k in (2,5) else 5
                 oval(u,v,r,r,ink)
                 oval(u,v,r-1,r-1,mark)
-                oval(u,v+1,r-2,r-2,base if back or bear else '#ec957d')
+                oval(u,v+1,r-2,r-2,shade if back or bear else '#ec957d')
+                if back and k in (0,1,2,4):oval(u,v-1,2,1,pale)
+                if k==6:line(ink,2,(u-3,v-4),(u+2,v-5))
                 line(light,1,(u-2,v-r+2),(u+1,v-r+1))
         oval(x,y,w,12,ink)
         oval(x,y,w-1,11,shade)
@@ -194,7 +245,25 @@ def frame(k, coat, cub, mane, pose):
             poly(mark,(x+dx-2,y-12),(x+dx+2,y-12),(x+dx+1,y-6),(x+dx,y-4))
         if k in (1,2,4,5):
             for a,b in [(-6,-8),(-2,-6),(1,-9),(5,-7),(8,-6),(-9,-4)]:
-                oval(x+a,y+b,1,1,mark)
+                oval(x+a,y+b,1,1,mark if k==2 else ink)
+            for side in [-1,1]:
+                u=x+side*(w-3)
+                if k==4:
+                    oval(u,y-3,2,2,ink)
+                    spot(u,y-3,base)
+                    line(ink,2,(u,y+2),(u-side*2,y+3))
+                    oval(u-side*3,y+6,1,1,ink)
+                elif k in (1,2):
+                    line(mark,2,(u,y-3),(u-side,y-1))
+                    oval(u-side,y+3,1,1,mark)
+                    spot(u-side*3,y+5,mark)
+        if wolf:
+            for s in (-1,1):
+                poly(shade,(x,y-11),(x+s*9,y-8),(x+s*6,y-4),(x+s*3,y-6),(x,y-1))
+                line(mark,1,(x,y-9),(x+s*3,y-8),(x+s*4,y-6))
+        if k==0:
+            line(ink,1,(x+dx-4,y-8),(x+dx+4,y-8))
+            line(ink,1,(x+dx-3,y-5),(x+dx+3,y-5))
         if back:return
         mx=x+dx
         for side in (-1,1):
@@ -208,10 +277,10 @@ def frame(k, coat, cub, mane, pose):
             if k==0:
                 line(mark,2,(u,y-4),(ex+side*4,y-2))
                 line(mark,2,(u,y),(ex+side*4,y+2))
+                line(ink,2,(u-side*2,y+4),(u-side*6,y+5))
             if wolf:
                 poly(shade,(x,y-10),(x+side*9,y-9),(ex+side*3,y-1),
                      (ex,y+4),(mx,y-1))
-            if k==5: line(mark,2,(ex-side,y+1),(ex,y+6),(ex+side*1,y+8))
             if fox:line(shade,2,(ex+side*3,y-2),(ex-side,y+3))
             ey=y+(1 if cub else 0)
             if k not in (8,5,3):
@@ -223,7 +292,6 @@ def frame(k, coat, cub, mane, pose):
                 oval(ex,ey,2,3 if not cub else 4,eye)
                 if not cub and not bear:
                     line(eye,1,(ex,ey-2),(ex+side*3,ey-3))
-                if k==5:line(mark,1,(ex-1,ey+2),(ex+side,ey+6))
                 line(iris,1,(ex-1,ey+2),(ex+1,ey+2))
                 spot(ex-1,ey-2,'white');spot(ex,ey-2,'white');spot(ex-1,ey-1,'white')
                 if cub:spot(ex-1,ey,'white')
@@ -236,14 +304,33 @@ def frame(k, coat, cub, mane, pose):
         if bear:
             oval(mx,y+6,8,7,'#df9759')
         sy=y+(6 if bear or wolf else 5)
+        if wolf or fox:
+            if not front:
+                poly(buff,(mx-6,y+3),(mx+6,y+2),(mx+13,y+4),(mx+11,y+8),(mx+1,y+11))
+                poly(pale,(mx-4,y+3),(mx+6,y+2),(mx+12,y+4),(mx+9,y+7),(mx+2,y+9))
+                mx+=6 if wolf else 5
+            else:
+                sy+=1
+        if k==6:
+            for side in (-1,1):oval(mx+side*5,sy+1,3,3,ink)
         oval(mx,sy+2,7 if bear else 6,5,buff)
         for i in (-1,1):oval(mx+2*i,sy+1,4,3,pale if not bear else '#ffcf87')
+        if k==5:
+            # Tear tracks stay dark on top of the white muzzle, even mid-blink.
+            for side in (-1,1):
+                ex=mx+side*(7 if cub else 6)-(0 if front else 1)
+                line(ink,2,(ex-side,y+1),(ex-side,y+4),(ex+side,y+7),(ex+side*2,y+7))
+        if k==6:
+            for i in (-1,1):line(ink,2,(mx+3*i,sy-1),(mx+5*i,sy),(mx+6*i,sy+2))
         poly(eye,(mx-3,sy-2),(mx+2,sy-2),(mx+2,sy),(mx,sy+2),(mx-2,sy))
         line('#ea8e82' if cat else '#927079',1,(mx-1,sy-2),(mx+1,sy-2))
         line(mark,1,(mx-3,sy+3),(mx-1,sy+3),(mx,sy+2),(mx+1,sy+3),(mx+3,sy+3))
         if pose==21:oval(mx,sy+4,1,2,'#f0757e')
         if bear:
             line(eye,2,(mx-2,sy-1),(mx+2,sy-1))
+        if bear:
+            oval(mx,sy-1,4,2,eye)
+            line('#a88178',1,(mx-2,sy-2),(mx,sy-2))
         if cat and not cub:
             for i in (-1,1):
                 spot(mx+4*i,sy+1,shade)
@@ -273,17 +360,36 @@ def frame(k, coat, cub, mane, pose):
         head(40,25+phase,False,True,back)
         if back:
             oval(40,40,12,8,base)
+            if k==0:
+                for side in (-1,1):
+                    for sy in (34,39,44):
+                        line(ink,2,(40+side*11,sy),(40+side*6,sy+1))
+            elif k in (1,2,4,5):
+                for side in (-1,1):
+                    for u,v in [(7,35),(10,40),(5,43)]:
+                        r=3 if k==4 else 1 if k==5 else 2
+                        oval(40+side*u,v,r,r,mark if k==2 else ink)
+                        if r>1:oval(40+side*u,v,r-1,r-1,base)
+                        if k==4:spot(40+side*u,v,ink)
+            elif wolf:
+                poly(shade,(30,32),(50,32),(47,38),(46,36),(40,42),(35,37),(34,39))
             if not bear:
                 path=[(40,40),(40,46),(40+phase*7,49),(40+phase*13,45),(40+phase*14,39)]
-                line(ink,10 if fox or wolf else 7,*path)
-                line(light,8 if fox or wolf else 5,*path)
-                oval(*path[-1],4,4,pale if fox else mark)
+                width=10 if fox or wolf or k==2 else 4 if k==3 else 6
+                line(ink,width+2,*path)
+                line(base,width,*path)
+                line(light,max(1,width-3),*path)
+                if k in (0,1,2,4,5):
+                    line(mark,2,(40+phase*4,46),(40+phase*3,50))
+                    line(mark,2,(40+phase*8,46),(40+phase*10,50))
+                tip=5 if fox or wolf or k==2 else 4 if k==3 else 2
+                oval(*path[-1],tip,tip,pale if fox else mark)
             else:oval(40,40,4,4,mark)
     else:
-        h=(14 if bear else 8 if k in (5,9) else 10)+int(not cub and k in (0,2,4))
-        hip=27 if cub else 24
+        h=[11,9,11,10,12,8,10,10,14,8][k]
+        hip=27 if cub else 22 if k in (1,5,6,7) else 26 if k==4 else 24
         shoulder=46 if cub else 48
-        y=33+dy+2*int(cub)-2*int(k==5)-int(bear)
+        y=33+dy+2*int(cub)-5*int(k==5)-int(bear)-2*int(wolf)
         tail(hip-5,y,turn)
         if not sleeping and not rolling:
             for side in (-1,1):
@@ -299,7 +405,13 @@ def frame(k, coat, cub, mane, pose):
         d.rectangle((hip,y-h+2,shoulder,y+h-4),fill=base)
         line(light,3,(hip-6,y-h+3),(hip,y-h+1),(hip+11,y-h+3),(shoulder-4,y-h))
         line(rim,1,(hip-5,y-h+2),(hip-2,y-h+1),(hip+2,y-h+1))
-        if not bear:
+        if k==5:
+            # Cut a high tuck behind the ribcage, leaving the far legs intact.
+            poly((0,0,0,0),(hip+6,y+5),(hip+10,y+3),(hip+14,y+4),(shoulder-7,y+8),
+                 (shoulder-7,y+10),(hip+6,y+10))
+            line(ink,1,(hip+5,y+6),(hip+10,y+3),(hip+14,y+4),(shoulder-7,y+8))
+            line(pale,2,(hip+5,y+4),(hip+10,y+2),(hip+15,y+3),(shoulder-6,y+7))
+        elif not bear:
             poly(buff,(hip+3,y+h-4),(shoulder,y+h-7),(shoulder+4,y+h-2),
                  (shoulder-7,y+h-2),(hip+6,y+h))
             if k!=6:line(pale,2,(hip+6,y+h-4),(shoulder-3,y+h-5))
@@ -313,13 +425,21 @@ def frame(k, coat, cub, mane, pose):
             for a in [hip+1,shoulder-3,shoulder+6]:
                 oval(a,y+9,7,4,ink)
                 oval(a,y+8,6,4,base if bear else pale)
-        coat_marks(hip-3,y-h+1,shoulder-hip+3,2*h)
+        coat_marks(hip-3,y-h+1,shoulder-hip+3)
         if bear:
+            oval(41,y-10,10,8,mark)
+            oval(41,y-10,9,7,base)
+            line(light,2,(33,y-14),(38,y-17),(43,y-17))
             poly(shade,(39,y-11),(48,y-17),(54,y-13),(59,y+3),(52,y+10),(43,y+7))
             line(light,2,(19,y-6),(22,y-10),(26,y-11))
             for a,b in ((26,1),(32,-6),(35,5),(22,6),(41,-9)):
                 line(shade,1,(a,y+b),(a+2,y+b+1))
             poly('#f0bb6a',(47,y+1),(51,y+3),(57,y),(53,y+6),(49,y+5))
+        if wolf:
+            poly(shade,(49,y-14),(41,y-17),(35,y-10),(38,y-10),(34,y-4),(39,y-5),
+                 (36,y),(41,y-1),(43,y+5),(51,y+5))
+            poly(base,(46,y-14),(40,y-13),(37,y-9),(41,y-10),(38,y-5),(43,y-7),(41,y-2),(50,y+2))
+            line(light,2,(44,y-13),(41,y-11))
         if wolf or fox or k in (0,2,6):
             x=shoulder
             poly(buff,(x-5,y-9),(x+9,y-6),(x+7,y+8),(x+5,y+6),
@@ -340,6 +460,8 @@ def frame(k, coat, cub, mane, pose):
         if pose in (10,11,15):hx+=1
         if wolf or fox or mane:hy=max(hy,25 if mane else 23)
         if mane:hx=min(53,hx)
+        if k==5:hy-=3
+        if wolf or fox:hx=min(55,hx)
         head(hx,hy,pose in (3,4,18,20,23))
         if groom:
             line(ink,8,(47,47),(54,hy+11))
@@ -347,9 +469,15 @@ def frame(k, coat, cub, mane, pose):
             oval(54,hy+11,4,3,pale)
         if rolling:
             angle=(pose-18)*15
-            image=image.rotate(angle,resample=Image.Resampling.NEAREST,center=(40,37),
-                               translate=(5 if angle>0 and fox else -2 if mane else 0,
-                                          -5 if angle>0 and wolf else 5 if angle<0 and fox else 0))
+            # Rotate with padding, then keep the whole contour one pixel in
+            # from the atlas boundary. Long tails move farther than the body.
+            canvas=Image.new("RGBA",(112,96))
+            canvas.paste(image,(16,16))
+            canvas=canvas.rotate(angle,resample=Image.Resampling.NEAREST,center=(56,53))
+            left,top,right,bottom=canvas.getbbox()
+            sx=max(right-78,min(16,left-2))
+            sy=max(bottom-62,min(16,top-2))
+            image=canvas.crop((sx,sy,sx+80,sy+64))
             d=ImageDraw.Draw(image)
         if pose in (22,23):
             x,y=34,12 if pose==22 else 8

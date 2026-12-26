@@ -43,20 +43,62 @@ public sealed partial class ModEntry
         }
         else
         {
-            if (!config.DirectInteraction || !(e.Button == SButton.MouseRight || e.Button.TryGetController(out _)) ||
-                !e.Button.IsActionButton()) return;
-            var cursor = e.Button == SButton.MouseRight ? e.Cursor.Tile : e.Cursor.GrabTile;
-            var at = new Tile((int)cursor.X,(int)cursor.Y);
-            if (Player.Distance(at) > 2) return;
-            var target = state.Animals.FirstOrDefault(a => !a.Waiting && a.Map == Here && a.Position == at)
-                ?? state.Animals.FirstOrDefault(a => Here == "Farm" && a.Settled && a.Anchor == at);
-            var map = Game1.currentLocation;
-            if (target == null || !Clear(map,at) || map.isActionableTile(at.X,at.Y,Game1.player) ||
-                map.isCharacterAtTile(cursor) != null || map.objects.ContainsKey(cursor)) return;
+            if (!config.DirectInteraction) return;
+            bool mouse=e.Button==SButton.MouseRight;
+            if (!mouse && !(e.Button.TryGetController(out _) && e.Button.IsActionButton())) return;
+            var cursor=mouse ? e.Cursor.Tile : e.Cursor.GrabTile;
+            var at=new Tile((int)cursor.X,(int)cursor.Y);
+            cursor=new Vector2(at.X,at.Y);
+            if (Player.Distance(at)>5) return;
+            var (target,den)=mouse ? HitTest(e.Cursor.AbsolutePixels) : AtTile(at);
+            if (target==null) return;
+            var action=CompanionClick.Resolve(target,Here,Player,den,mouse && config.QuickCare,Fish,
+                Game1.player.CurrentItem is null or Tool,Today);
+            if (action==Interaction.None) return;
+            // Never take a native right-click intended for a chest, door, crop or NPC.
+            var map=Game1.currentLocation;
+            if (!map.isTileOnMap(cursor) || map.objects.ContainsKey(cursor) ||
+                map.isCharacterAtTile(cursor)!=null || map.isActionableTile(at.X,at.Y,Game1.player) ||
+                map.terrainFeatures.TryGetValue(cursor,out var feature) &&
+                feature is StardewValley.TerrainFeatures.HoeDirt { crop: not null }) return;
             SelectTarget(target.Id);
+            if (action is Interaction.Pet or Interaction.Feed)
+            {
+                Helper.Input.Suppress(e.Button);
+                Execute(action==Interaction.Feed ? Command.Feed : Command.Pet,target.Id);
+                return;
+            }
         }
         Helper.Input.Suppress(e.Button);
         Game1.activeClickableMenu = new GuideMenu(this);
+    }
+
+    private (Animal? Target,bool Den) AtTile(Tile at)
+    {
+        var a=state.Animals.Find(a=>!a.Waiting && a.Map==Here && a.Position==at);
+        if (a!=null) return (a,false);
+        return (Here=="Farm" ? state.Animals.Find(a=>a.Settled && a.Anchor==at) : null,true);
+    }
+
+    private (Animal? Target,bool Den) HitTest(Vector2 world)
+    {
+        if (maskSheet==null || maskSheet.IsDisposed) return (null,false);
+        HitSprite? best=null;
+        foreach (var sprite in visible)
+        {
+            if (best.HasValue && sprite.Depth<best.Value.Depth) continue;
+            var offset=world-sprite.Position;
+            int pixel=CompanionClick.Pixel(offset.X,offset.Y,sprite.Scale,sprite.Flip);
+            if (pixel<0) continue;
+            if (!masks.TryGetValue(sprite.Frame,out var alpha))
+            {
+                var data=new Color[80*64];
+                maskSheet.GetData(0,sprite.Frame,data,0,data.Length);
+                masks[sprite.Frame]=alpha=Array.ConvertAll(data,c=>c.A);
+            }
+            if (alpha[pixel]>=128) best=sprite; // ignore transparent margins and ground shadows
+        }
+        return best is HitSprite hit ? (state.Animals.Find(a=>a.Id==hit.Id),hit.Den) : (null,false);
     }
 
     private static Tile FacingTile(Farmer who)

@@ -42,6 +42,7 @@ public sealed partial class ModEntry
             Text("guide"),Text("guide.help"),"guide");
         Toggle("paw",()=>config.ShowPaw,v=>config.ShowPaw=v);
         Toggle("direct",()=>config.DirectInteraction,v=>config.DirectInteraction=v);
+        Toggle("quick",()=>config.QuickCare,v=>config.QuickCare=v);
         api.AddNumberOption(m,()=>config.GuideScale,v=>config.GuideScale=v,Text("scale"),
             null,.75f,2.5f,.05f,v=>v.ToString("0.00")+"×","scale");
         api.AddSectionTitle(m,Text("tracking"));

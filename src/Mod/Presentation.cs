@@ -20,14 +20,26 @@ public sealed partial class ModEntry
     private static int Row(Animal a) => a.Kind().ArtRow(a.Adult,a.Female,a.Fur);
     private static Rectangle Frame(int column, int row) => new(column*80,row*64,80,64);
     private static Rectangle PawIcon => new(7*80+22,60*64+20,36,36);
+    // Store IDs rather than Animal references: a network snapshot can replace the objects between frames.
+    private readonly record struct HitSprite(int Id,bool Den,Vector2 Position,float Scale,bool Flip,Rectangle Frame,float Depth);
+    private readonly List<HitSprite> visible=new();
+    private readonly Dictionary<Rectangle,byte[]> masks=new();
+    private Texture2D? maskSheet;
+
     private void Draw(object? sender, RenderedStepEventArgs e)
     {
-        if (e.Step!=StardewValley.Mods.RenderSteps.World_Sorted || !Context.IsWorldReady || locked || Game1.eventUp || state.Animals.Count == 0) return;
+        if (e.Step!=StardewValley.Mods.RenderSteps.World_Sorted) return;
+        visible.Clear();
+        if (!Context.IsWorldReady || locked || Game1.eventUp || state.Animals.Count==0) return;
         var sheet = Helper.GameContent.Load<Texture2D>(Texture);
-        void Sprite(int column, int row, Vector2 pos, float size, bool flip = false, float? ground = null, float opacity = 1f)
+        if (!ReferenceEquals(maskSheet,sheet)) { masks.Clear(); maskSheet=sheet; }
+        void Sprite(int column, int row, Vector2 pos, float size, bool flip = false, float? ground = null,
+            float opacity = 1f, int target=0, bool den=false)
         {
             Vector2 screen=Game1.GlobalToLocal(Game1.viewport,pos);
             if (screen.X < -160 || screen.X > Game1.viewport.Width+160 || screen.Y < -160 || screen.Y>Game1.viewport.Height+160) return;
+            if (target!=0 && config.DirectInteraction)
+                visible.Add(new(target,den,pos,size*.5f,flip,Frame(column,row),ground??pos.Y));
             e.SpriteBatch.Draw(sheet, screen, Frame(column,row),
                 Color.White*opacity, 0, new Vector2(40, 54), size*.5f,
                 flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, Math.Clamp(((ground??pos.Y)+20)/10000f,0.001f,0.999f));
@@ -37,10 +49,10 @@ public sealed partial class ModEntry
             foreach (var den in state.Animals.Where(a => a.Settled).DistinctBy(a => a.Anchor))
             {
                 Vector2 center = Center(den.Anchor);
-                if (den.Lodge) Sprite(10,60,center,3.5f);
-                else Sprite(5,0,center,3);
-                if (den.Tower) Sprite(11,60,center+new Vector2(-56,-2),2.5f);
-                if (den.Pool) Sprite(12,60,center+new Vector2(54,9),2.5f,ground:center.Y-2);
+                if (den.Lodge) Sprite(10,60,center,3.5f,target:den.Id,den:true);
+                else Sprite(5,0,center,3,target:den.Id,den:true);
+                if (den.Tower) Sprite(11,60,center+new Vector2(-56,-2),2.5f,target:den.Id,den:true);
+                if (den.Pool) Sprite(12,60,center+new Vector2(54,9),2.5f,ground:center.Y-2,target:den.Id,den:true);
                 if (den.Post) Sprite(0, 60, center+new Vector2(-35,9), 2.3f);
                 if (den.Bedding) Sprite(1, 60, center+new Vector2(6,10), 2);
             }
@@ -106,7 +118,7 @@ public sealed partial class ModEntry
             float scale=Dungeon(Game1.currentLocation) ? (a.Adult ? 2.5f : 2f) : (a.Adult ? 4f : 2.65f);
             if (a.SpeciesId=="fox") scale*=.8f;
             if (a.SpeciesId=="bear") scale*=1.08f;
-            Sprite(frame,Row(a),pos,scale,a.FacingLeft && (frame<6 || frame>=10),ground+1);
+            Sprite(frame,Row(a),pos,scale,a.FacingLeft && (frame<6 || frame>=10),ground+1,target:a.Id);
             if (a.Star)
             {
                 float glow=(float)Math.Sin(Now/300+a.Id);

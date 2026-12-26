@@ -38,6 +38,7 @@ public sealed partial class ModEntry : Mod
         {
             state = new();
             trail.Clear();
+            visible.Clear();
             motion.Clear();
             ResetField();
             ClearPeers();
@@ -66,6 +67,7 @@ public sealed partial class ModEntry : Mod
         events.GameLoop.DayStarted += (_, _) =>
         {
             trail.Clear();
+            visible.Clear();
             motion.Clear();
             ResetField();
             if (!Context.IsMainPlayer || locked) return;
@@ -86,7 +88,7 @@ public sealed partial class ModEntry : Mod
         events.GameLoop.OneSecondUpdateTicked += Tick;
         events.Input.ButtonPressed += Input;
         events.Display.RenderedStep += Draw;
-        events.Player.Warped += (_, e) => { if (e.IsLocalPlayer) { trail.Clear(); ResetField(); } };
+        events.Player.Warped += (_, e) => { if (e.IsLocalPlayer) { visible.Clear(); trail.Clear(); ResetField(); } };
         events.Display.RenderedHud += DrawPaw;
         events.Multiplayer.ModMessageReceived += Receive;
         events.Multiplayer.PeerConnected += (_, _) => Sync();

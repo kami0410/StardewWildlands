@@ -250,7 +250,7 @@
   "settings.paw": "显示屏幕爪印按钮",
   "settings.paw.help": "默认隐藏，原位置也不会拦截鼠标。开启后可以点击爪印打开手册。",
   "settings.direct": "近距离右键互动",
-  "settings.direct.help": "在两格内右键点击动物或兽窝，手柄可用互动键。",
+  "settings.direct.help": "右键点动物身体或兽窝，手柄互动键打开手册。",
   "settings.scale": "手册最大缩放",
   "settings.tracking": "发现与足迹",
   "settings.alerts": "发现动物时弹出提示",
@@ -266,5 +266,7 @@
   "settings.guard": "允许伙伴护卫",
   "settings.guard.help": "允许成年的护卫攻击矿洞里的史莱姆和蝙蝠。联机时由房主决定。",
   "settings.pickup": "猎豹自动拾取",
-  "settings.pickup.help": "仅在单人游戏中，猎豹会帮忙捡取附近的普通掉落物。"
+  "settings.pickup.help": "仅在单人游戏中，猎豹会帮忙捡取附近的普通掉落物。",
+  "settings.quick": "右键快捷照料",
+  "settings.quick.help": "拿鱼在三格内直接喂，空手或拿工具在两格内直接摸。关闭后右键只开手册。"
 }
