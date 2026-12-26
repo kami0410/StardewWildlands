@@ -168,9 +168,12 @@ public sealed partial class ModEntry
                     var group = Animals.Where(a => a.SpeciesId == s.Id).ToList();
                     bool local = s == Species.Encounter(Here,Game1.timeOfDay);
                     Fill(24,y,808,78,local ? Gold : Paper);
-                    b.Draw(sheet,Box(29,y+4,88,70),Frame(0,s.ArtRow(true,false,Coat.Amber)),Color.White);
-                    Label(T("species."+s.Id),122,y+3,185,Ink);
-                    Label($"{T("map."+s.Habitat)}   {s.Start/100:00}:00–{s.End/100:00}:00",326,y+3,339,Ink);
+                    double preview=(Now+170*s.Sheet)%3200;
+                    int pose=Gait.HabitFrame(s.Id,2-(int)(preview/1000),preview%1000);
+                    b.Draw(sheet,Box(29,y+4,88,70),Frame(pose,s.ArtRow(true,false,Coat.Amber)),Color.White);
+                    Label(T("species."+s.Id),122,y+3,94,Ink);
+                    Label(T("habit."+s.Id),222,y+3,113,Forest);
+                    Label($"{T("map."+s.Habitat)}   {s.Start/100:00}:00–{s.End/100:00}:00",342,y+3,323,Ink);
                     Label(T("skill."+s.Id)+"  /  "+T("special."+s.Id),122,y+35,545,Forest);
                     if (group.Count > 0) Button(682,y+8,141,46,$"{T("roster")}  {group.Count}",()=> Select(group[0]));
                     else Label(T("unseen"),682,y+14,141,Ink,true);
@@ -271,12 +274,12 @@ public sealed partial class ModEntry
                 Label($"{page+1} / {(Animals.Count+Rows-1)/Rows}",95,530,126,Ink,true);
                 Button(224,520,66,48,">",()=>ChangePage(1));
                 Fill(306,99,2,466,Paper);
-                b.Draw(sheet,Box(331,a.CanOffer() ? 173 : 135,a.CanOffer() ? 108 : 134,a.CanOffer() ? 72 : 105),Frame(0,Row(a)),Color.White);
+                b.Draw(sheet,Box(331,a.CanOffer() ? 173 : 135,a.CanOffer() ? 108 : 134,a.CanOffer() ? 72 : 105),Frame(mod.StationaryFrame(a),Row(a)),Color.White);
                 Label($"{mod.NameOf(a)}   {T("species."+a.SpeciesId)}   {T(a.Female?"female":"male")}   {a.Age} {T("days")}",326,94,485,Ink);
                 Meter("trust",a.Trust,135,new Color(209,90,68));
                 Meter("full",a.Fullness,170,new Color(217,137,29));
                 Meter("energy",a.Energy,205,new Color(59,142,106));
-                Label($"{mod.MapLabel(a)}  ({a.Position.X}, {a.Position.Y})   {T("ai."+a.Action)}   {T("trait."+a.Nature)}",326,244,495,Forest);
+                Label($"{mod.MapLabel(a)}  ({a.Position.X}, {a.Position.Y})   {T(a.Performing ? "habit."+a.SpeciesId : "ai."+a.Action)}   {T("trait."+a.Nature)}",326,244,495,Forest);
                 Label($"{T(a.Fur.ToString())}   W{a.White} G{a.Gold}   {T("parents")} {a.Mother}/{a.Father}   Lv.{a.Rank}   {T("bond")} {a.Bond}/12",326,276,495,Ink);
                 Label(a.Settled ? $"{T(a.Enclosed?"pen":"den")} ({a.Anchor.X},{a.Anchor.Y})  {a.Area}/25   {T("post")} {(a.Post?"+":"-")}    {T("bed")} {(a.Bedding?"+":"-")}" : T(a.Tame?"readyHome":"wild"),326,308,495,Ink);
                 Label(a.Due>0 ? $"{T("due")} {a.Due-a.Day}" : a.RestUntil>a.Day ? $"{T("rest")} {a.RestUntil-a.Day}" :

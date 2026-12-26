@@ -1014,4 +1014,120 @@ Test("Clicking a den or disabling quick care never spends inventory", a =>
     a.Waiting=true;
     Check(CompanionClick.Resolve(a,"Forest",near,false,true,true,false,5)==Interaction.None);
 });
+Test("All species have their own gait and peak hours", a =>
+{
+    Check(Species.All.Select(s=>Routine.For(s.Id).WalkMs).Distinct().Count()==10);
+    foreach (var kind in Species.All)
+    {
+        a.SpeciesId=kind.Id;
+        var profile=Routine.For(kind.Id);
+        Check(profile.RunMs<profile.WalkMs && profile.WalkMs<=1000);
+        Check(a.Interest(profile.Start,0,null)>a.Interest(profile.End,0,null));
+    }
+});
+Test("Habitat and company change the odds of a pause", a =>
+{
+    foreach (var kind in Species.All)
+    {
+        a.SpeciesId=kind.Id;
+        int baseline=a.Interest(1200,0,null);
+        var likes=Routine.For(kind.Id).Likes;
+        if (likes!=0) Check(a.Interest(1200,likes,null)>baseline);
+        if (kind==Species.Lion || kind==Species.Wolf)
+            Check(a.Interest(1200,0,near)>baseline && a.Interest(1200,0,far)==baseline);
+        if (kind==Species.Snow) { a.Energy=30; Check(a.Interest(1200,0,null)>baseline); a.Energy=100; }
+    }
+});
+Test("Two host ticks complete one gesture without a reward or immediate replay", a =>
+{
+    var rng=new Random(35);
+    bool Pause()=>a.PauseToObserve(far,false,false,800,Surroundings.Water,null,rng);
+    Check(Enumerable.Range(0,100).Any(_=>Pause()) && a.HabitTicks==2 && a.Performing);
+    Check(Pause() && a.HabitTicks==1);
+    Check(!Pause() && !a.Performing);
+    Check(a.Position==origin && a.Energy==100 && a.Fullness==50 && a.Affection==0);
+});
+Test("Danger, fish, work, hunger, tiredness and travel interrupt a pose", a =>
+{
+    void Interrupt(Tile player,bool fish=false,bool night=false)
+    {
+        a.HabitTicks=2;
+        Check(!a.PauseToObserve(player,fish,night,900,0,null,random) && a.HabitTicks==0);
+    }
+    Interrupt(origin); Interrupt(near,true); Interrupt(far,night:true);
+    a.Gesture=1; Interrupt(far); a.Gesture=0;
+    a.Energy=12; Interrupt(far); a.Energy=100;
+    a.Settled=true; a.Age=25; a.Trust=100; a.Fullness=30; Interrupt(far);
+    a.Fullness=60; a.Following=true; Interrupt(far);
+    a.OreMark=near; Interrupt(origin);
+});
+Test("A stroking hand, meal, recall or new day releases the pose", a =>
+{
+    a.HabitTicks=2; a.Feed(tiger,near,true); Check(!a.Performing && a.HabitTicks==0);
+    a.HabitTicks=2; a.Trust=100; Check(a.Pet("Forest",near,5) && a.HabitTicks==0);
+    a.HabitTicks=2; a.Recall(); Check(a.HabitTicks==0);
+    a.HabitTicks=2; a.Advance(tiger,6); Check(a.HabitTicks==0);
+});
+Test("Wandering prefers cover but never enters blocked cells", a =>
+{
+    a.SpeciesId="leopard";
+    var rng=new Random(21);
+    Tile tree=new(31,17);
+    int moved=0, toward=0;
+    for(int i=0;i<400;i++)
+    {
+        a.Position=origin;
+        a.Think(a.Kind(),null,false,false,t=>t.Y==17,rng,null,t=>t==tree ? Surroundings.Tree : 0);
+        Check(a.Position.Y==17 && a.Position.Distance(origin)<=1);
+        if(a.Position!=origin)moved++;
+        if(a.Position==tree)toward++;
+    }
+    Check(moved>60 && toward*4>3*moved);
+});
+Test("A cheetah checks both tiles of an open-ground sprint", a =>
+{
+    a.SpeciesId="cheetah";
+    var rng=new Random(22);
+    int sprints=0;
+    for(int i=0;i<200;i++)
+    {
+        a.Position=origin;
+        bool blocked=i%2==0;
+        a.Think(a.Kind(),null,false,false,t=>t.Distance(origin)<=(blocked ? 1 : 2),rng,null,_=>Surroundings.Open);
+        if(a.Position.Distance(origin)==2)
+        {
+            Check(!blocked && a.LastStepFrom?.Distance(origin)==1);
+            sprints++;
+        }
+    }
+    Check(sprints>0);
+});
+Test("New motion data is optional in v7 and invalid patches fail atomically", a =>
+{
+    var reserve=PairOfAdults();
+    var copy=JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(reserve).Replace("\"HabitTicks\":0,",""))!;
+    Check(copy.Valid() && copy.Animals.All(t=>t.HabitTicks==0));
+    var changed=reserve.Animals[0];
+    var patch=new Movement { Revision=copy.Revision+1, Changed=new(){changed} };
+    changed.HabitTicks=3;
+    Check(!patch.TryApply(copy,out var rejected) && rejected==copy && !copy.Animals[0].Performing);
+    changed.HabitTicks=2; changed.Action=Activity.Rest;
+    Check(patch.TryApply(copy,out var ok) && ok.Animals[0].Performing);
+});
+Test("Animation covers all walk, passing and habit keys without wrapping early", _ =>
+{
+    var phases=Enumerable.Range(0,8).Select(i=>i/8f).ToArray();
+    Check(phases.Select(t=>Gait.StepFrame(t,0,false,false)).SequenceEqual(Enumerable.Range(32,8)));
+    foreach(int direction in new[]{-1,1})
+        Check(phases.Select(t=>Gait.StepFrame(t,direction,false,false)).Distinct().Count()==4);
+    foreach (var species in Species.All)
+    {
+        var sequence=Enumerable.Range(0,200).Select(i=>Gait.HabitFrame(species.Id,2-i/100,i%100*10));
+        Check(sequence.Distinct().SequenceEqual(Enumerable.Range(24,8)));
+        Check(sequence.SequenceEqual(sequence.OrderBy(t=>t)));
+    }
+    Check(Gait.HabitFrame("wolf",2,2500)==27 && Gait.HabitFrame("fox",0,0)==0);
+    Check(Gait.HabitFrame("fox",1,250)==30 && Gait.HabitFrame("snow",1,250)==28);
+    Check(Gait.StepFrame(1,0,true,false)==13 && Gait.Running(Activity.Roam,2));
+});
 Console.WriteLine($"{passes} scenarios passed.");

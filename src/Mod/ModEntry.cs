@@ -40,6 +40,7 @@ public sealed partial class ModEntry : Mod
             trail.Clear();
             visible.Clear();
             motion.Clear();
+            poses.Clear();
             ResetField();
             ClearPeers();
             selected = 0;
@@ -69,6 +70,7 @@ public sealed partial class ModEntry : Mod
             trail.Clear();
             visible.Clear();
             motion.Clear();
+            poses.Clear();
             ResetField();
             if (!Context.IsMainPlayer || locked) return;
             if (state.Dawn(Today, random) > 0) Say("birth");
@@ -88,7 +90,7 @@ public sealed partial class ModEntry : Mod
         events.GameLoop.OneSecondUpdateTicked += Tick;
         events.Input.ButtonPressed += Input;
         events.Display.RenderedStep += Draw;
-        events.Player.Warped += (_, e) => { if (e.IsLocalPlayer) { visible.Clear(); trail.Clear(); ResetField(); } };
+        events.Player.Warped += (_, e) => { if (e.IsLocalPlayer) { visible.Clear(); poses.Clear(); motion.Clear(); trail.Clear(); ResetField(); } };
         events.Display.RenderedHud += DrawPaw;
         events.Multiplayer.ModMessageReceived += Receive;
         events.Multiplayer.PeerConnected += (_, _) => Sync();
@@ -101,7 +103,12 @@ public sealed partial class ModEntry : Mod
             state.RecallTeam(id);
             Sync();
         };
-        events.GameLoop.UpdateTicked += (_, _) => CheckPending();
+        events.GameLoop.UpdateTicked += (_, _) =>
+        {
+            CheckPending();
+            if (Context.IsWorldReady && !Game1.eventUp && Game1.shouldTimePass())
+                animationMs+=Game1.currentGameTime.ElapsedGameTime.TotalMilliseconds;
+        };
     }
 
     private Reserve ReadReserve()

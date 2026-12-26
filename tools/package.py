@@ -22,7 +22,7 @@ change = read("content/content.json")["Changes"][0]
 require(change["Target"] == "Mods/" + mod["UniqueID"] + "/Cats", "asset key")
 art = Path("content", change["FromFile"])
 data = art.read_bytes()
-require(data[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",data[16:24]) == (1920,5440), "atlas")
+require(data[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",data[16:24]) == (3840,5440), "atlas")
 def tokens(locale):
     return {k:sorted(re.findall(r"\{\{.*?\}\}",v)) for k,v in read(f"src/Mod/i18n/{locale}.json").items()}
 require(tokens("default") == tokens("zh"), "localization parity")
@@ -45,7 +45,7 @@ require(not re.search(r"SButton\.[A-Z]\b|Keys\.[A-Z]\b",mod_sources), "letter sh
 require(all(not any("Key" in token for token in values) for values in labels.values()), "shortcut placeholder")
 
 for key in ("tiger","leopard","snow","lion","jaguar","cheetah","cougar","wolf","bear","fox"):
-    for prefix in ("species.","skill.","special."):
+    for prefix in ("species.","skill.","special.","habit."):
         require(prefix+key in labels, "missing species label "+prefix+key)
 for key in ("Lodge","Tower","Pool"):
     require("cost"+key in labels and "build"+key in labels,"missing facility "+key)

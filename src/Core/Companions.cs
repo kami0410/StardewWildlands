@@ -26,7 +26,7 @@ public sealed partial class Animal
         !Tame ? Mood.Wary : Affection >= 60 ? Mood.Devoted :
         PetDay == Day || LastPlay == Day || LastFed == Day ? Mood.Happy : Mood.Content;
 
-    public bool LifeValid() => Affection is >= 0 and <= 100 && Gesture is >= 0 and <= 3 &&
+    public bool LifeValid() => Affection is >= 0 and <= 100 && Gesture is >= 0 and <= 3 && HabitTicks is >= 0 and <= 2 &&
         ChaseTime is >= 0 and <= 12 && Trail is { Count: <= 6 } && Enum.IsDefined(Action)
         && (!(Tower || Pool) || Lodge) && (!Lodge || Settled);
 

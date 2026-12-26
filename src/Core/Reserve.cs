@@ -43,6 +43,7 @@ public sealed partial class Animal
 
     public void Recall()
     {
+        HabitTicks=0;
         EndPlay();
         Waiting = false;
         OreMark = null;
@@ -58,6 +59,7 @@ public sealed partial class Animal
         if (Waiting || !Tame || Day != day || PetDay == day || Map != map || tile.Distance(Position) > 2) return false;
         PetDay = day;
         Affection = Math.Min(100, Affection + 6);
+        HabitTicks=0;
         Gesture = 3;
         Energy = Math.Min(100, Energy + 15);
         return true;

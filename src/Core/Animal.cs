@@ -48,6 +48,7 @@ public sealed partial class Animal
         if (Age < species.AdultDays && Age + elapsed >= species.AdultDays) Milestone = true;
         if (Settled && Enclosed && Pool && Tower) Energy = Math.Min(100, Energy + 10);
         Gesture = 0;
+        HabitTicks = 0;
         ChaseTime = 0;
         Trail.Clear();
         LastStepFrom=null;
@@ -69,6 +70,7 @@ public sealed partial class Animal
         Affection = Math.Min(100, Affection + 4);
         Fullness = Math.Min(100, Fullness + 35);
         Trust = Math.Min(100, Trust + species.TrustPerMeal);
+        HabitTicks = 0;
         Action = Activity.Eat;
         return !before && Tame ? Meal.Tamed : Meal.Fed;
     }
@@ -81,6 +83,7 @@ public sealed partial class Animal
         OreMark = null;
         Travel = null;
         ChaseTime = 0;
+        HabitTicks=0;
         Anchor = Position = tile;
         Settled = true;
         Following = false;
@@ -88,7 +91,8 @@ public sealed partial class Animal
         return true;
     }
 
-    public void Think(Species species, Tile? owner, bool food, bool night, Func<Tile, bool> clear, Random rng, Tile? pride = null)
+    public void Think(Species species, Tile? owner, bool food, bool night, Func<Tile, bool> clear, Random rng, Tile? pride = null,
+        Func<Tile,Surroundings>? sense = null)
     {
         var goal = Anchor;
         int range = owner?.Distance(Position) ?? int.MaxValue;
@@ -135,9 +139,16 @@ public sealed partial class Animal
         var options = Position.Neighbors().Where(Allowed).ToArray();
         if (options.Length == 0) return;
         int Cost(Tile t) => Math.Abs(t.X - goal.X) + Math.Abs(t.Y - goal.Y);
-        Tile next = Action == Activity.Roam ? options[rng.Next(options.Length)] : options.MaxBy(Cost);
+        Tile next = Action == Activity.Roam ? Wander(options,rng,sense,pride) : options.MaxBy(Cost);
         if (Action == Activity.Retreat && Cost(next) <= Cost(Position)) return;
+        var past=Position;
         Move(next);
+        if (Action==Activity.Roam && species==Species.Cheetah && sense!=null &&
+            (sense(next) & Surroundings.Open)!=0 && rng.Next(3)==0)
+        {
+            var ahead=new Tile(2*next.X-past.X,2*next.Y-past.Y);
+            if (Allowed(ahead)) Move(ahead);
+        }
     }
 
     // Bound map queries per decision. For distant goals resume from the best frontier tile.

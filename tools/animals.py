@@ -22,6 +22,32 @@ RARE = [
     "623650 965264 c98082 efafb0 ffdbca fff6e2"
 ]
 
+# At rest each animal moves through anticipation, extension and recovery.
+# Offsets are relative to the weight-bearing feet, before coat and age details.
+# Each track holds eight keys: torso, head, reach, head tilt, tail flex.
+TRACKS = [
+    # Tiger: forelegs out, shoulders down, hindquarters high.
+    ((0,1,2,3,3,3,2,0),(2,6,11,15,15,14,8,3),(2,6,12,18,19,18,10,3),(0,)*8,(0,-2,-4,-5,-6,-4,-2,0)),
+    # Leopard: reach up and rake twice.
+    ((0,-1,-2,0,1,-2,0,0),(-1,-3,-4,-2,1,-4,-1,0),(3,12,19,16,9,18,12,4),(3,9,12,8,3,12,5,1),(1,3,4,1,-2,3,0,-1)),
+    # Snow leopard: settle into the plume.
+    ((1,3,5,7,8,8,6,2),(1,4,9,12,13,14,10,3),(2,6,13,20,23,24,15,5),(0,)*8,(3,5,8,11,12,12,9,4)),
+    # Lion: the jaw opens slowly and closes fast.
+    ((1,2,1,0,-1,-1,0,1),(2,3,1,0,0,0,1,2),(0,1,3,5,6,6,3,0),(0,)*8,(0,2,1,0,-2,-3,-2,0)),
+    # Jaguar: inspect, then test the surface with a forepaw.
+    ((0,1,2,2,3,3,2,0),(3,7,10,11,12,11,7,2),(2,6,12,16,20,17,9,3),(0,)*8,(0,-2,-3,-2,1,-2,-1,0)),
+    # Cheetah: straighten neck and scan back across the field.
+    ((-1,-2,-2,-2,-1,-2,-2,-1),(-2,-4,-5,-5,-4,-5,-4,-2),(0,1,3,6,7,5,2,0),(0,)*8,(0,2,4,3,0,-3,-4,-2)),
+    # Cougar: fold the hocks, flatten the neck, flick the tail tip.
+    ((1,3,5,6,6,6,4,1),(2,6,9,11,12,11,7,3),(0,1,3,5,6,5,2,0),(0,)*8,(1,4,8,5,9,4,6,1)),
+    # Wolf: tip the muzzle skyward and sustain the call.
+    ((1,0,-1,-2,-2,-2,-1,0),(1,0,-1,-1,-1,-1,0,1),(0,1,2,3,4,3,2,0),(2,12,24,36,42,39,25,9),(0,1,2,3,4,3,2,0)),
+    # Bear: nose down, alternate front paws.
+    ((0,1,2,3,2,3,2,0),(2,6,10,13,10,14,9,3),(1,5,10,5,12,5,9,2),(0,)*8,(0,)*8),
+    # Fox: cock ears, compress, spring, nose-first landing.
+    ((0,0,4,6,-4,-8,5,2),(0,0,4,6,-3,-6,11,5),(0,0,1,2,7,11,5,1),(-8,13,4,0,0,0,-12,-5),(0,2,5,7,4,2,-6,-2))
+]
+
 def frame(k, coat, cub, mane, pose):
     ink,mark,shade,base,light,rim=['#'+c for c in (RARE[coat-1] if coat else COATS[k]).split()]
     image=Image.new('RGBA',(80,64))
@@ -207,6 +233,7 @@ def frame(k, coat, cub, mane, pose):
             u=x+side*(w-4)
             v=y-9
             if bear:v-=2
+            if pose==47 and side==-1:v+=2;u-=2
             if fox or wolf:
                 top=v-(12 if fox else 11)
                 poly(ink,(u-side*7,v),(u+side*4,top),(u+side*6,top+1),
@@ -325,6 +352,15 @@ def frame(k, coat, cub, mane, pose):
         poly(eye,(mx-3,sy-2),(mx+2,sy-2),(mx+2,sy),(mx,sy+2),(mx-2,sy))
         line('#ea8e82' if cat else '#927079',1,(mx-1,sy-2),(mx+1,sy-2))
         line(mark,1,(mx-3,sy+3),(mx-1,sy+3),(mx,sy+2),(mx+1,sy+3),(mx+3,sy+3))
+        if habit and k in (3,7) and reach:
+            r=5 if k==3 else 3
+            oval(mx,sy+3+reach//2,r,reach//2+1,eye)
+            if reach>=3:
+                oval(mx,sy+reach+2,r-2,1,'#ec7974')
+                if k==3:
+                    for sign in (-1,1):
+                        u=mx+sign*3
+                        poly(pale,(u-1,sy+2),(u+1,sy+2),(u,sy+5))
         if pose==21:oval(mx,sy+4,1,2,'#f0757e')
         if bear:
             line(eye,2,(mx-2,sy-1),(mx+2,sy-1))
@@ -336,28 +372,42 @@ def frame(k, coat, cub, mane, pose):
                 spot(mx+4*i,sy+1,shade)
                 line(buff,1,(mx+6*i,sy+1),(mx+10*i,sy))
 
-    sleeping=pose==4
+    habit=24<=pose<32
+    walking=32<=pose<40
+    key=pose-24 if habit else 0
+    sleeping=pose in (4,46)
     rolling=17<=pose<=19
     groom=pose in (20,21)
-    front=pose in (6,7,8,9)
-    back=pose in (8,9)
+    front=pose in (6,7,8,9,40,41,42,43)
+    back=pose in (8,9,42,43)
     low={10:1,11:4,12:1,13:2,15:6,16:2}.get(pose,0)
     dy={1:1,2:-1,3:1,4:8,10:1,11:-3,12:0,13:2,14:3,15:-5,16:2,
         17:5,18:4,19:5,20:3,21:2,22:-1,23:1}.get(pose,0)
     swing={1:-5,2:5,10:-8,11:-10,12:5,13:7,14:6,15:-11,16:-4}.get(pose,0)
     turn={1:-2,2:2,3:1,4:3,10:1,11:-3,12:-1,13:2,14:4,15:-3,
           16:1,17:-4,18:1,19:3,20:3,21:1,22:-1,23:2}.get(pose,0)
+    if habit:
+        dy,head_dy,reach,tilt,turn=(curve[key] for curve in TRACKS[k])
+        if fox and key in (4,5):low=reach
+    if walking:
+        cycle=pose-32
+        dy=[0,1,0,-1,0,1,0,-1][cycle]
+        turn=[0,1,2,1,0,-1,-2,-1][cycle]
+    if pose>=44:
+        dy=[-1,0,7,0][pose-44]
+        turn=[-2,3,2,-1][pose-44]
     if front:
         phase=1 if pose%2 else -1
+        if pose>=40:phase=0
         for side in (-1,1):
-            foot(40+side*7,36,0,False,False,0,2+phase*side*2)
+            foot(40+side*7,36,0,False,False,0,2+phase*side*2 if phase else int(side==(-1 if pose%2 else 1)))
         oval(40,33,15,15,ink)
         oval(40,32,14,15,shade)
         oval(40,32,12,14,base)
         if not back:
             poly(buff,(29,28),(51,28),(49,41),(43,46),(36,45),(32,40))
             poly(pale,(31,33),(48,30),(46,39),(44,38),(41,43),(37,40),(36,42))
-        head(40,25+phase,False,True,back)
+        head(40,24+abs(phase),False,True,back)
         if back:
             oval(40,40,12,8,base)
             if k==0:
@@ -374,7 +424,9 @@ def frame(k, coat, cub, mane, pose):
             elif wolf:
                 poly(shade,(30,32),(50,32),(47,38),(46,36),(40,42),(35,37),(34,39))
             if not bear:
+                if not phase:phase=.5 if pose%2 else -.5
                 path=[(40,40),(40,46),(40+phase*7,49),(40+phase*13,45),(40+phase*14,39)]
+                path=[(round(a),b) for a,b in path]
                 width=10 if fox or wolf or k==2 else 4 if k==3 else 6
                 line(ink,width+2,*path)
                 line(base,width,*path)
@@ -390,11 +442,32 @@ def frame(k, coat, cub, mane, pose):
         hip=27 if cub else 22 if k in (1,5,6,7) else 26 if k==4 else 24
         shoulder=46 if cub else 48
         y=33+dy+2*int(cub)-5*int(k==5)-int(bear)-2*int(wolf)
-        tail(hip-5,y,turn)
+        if habit and k==2 and reach>=6:
+            # Lower the tail behind the hindquarters before folding it across the paws.
+            bend=min(1,reach/13)
+            curve=[(hip-4,y),(11,y+2),(8,y+3),(10,round(y+8*bend)),(16,49)]
+            line(ink,10,*curve)
+            line(base,8,*curve)
+        else:tail(hip-5,y,turn)
+        def stride(back,far):
+            if not walking:
+                dx=swing if back else -swing
+                return (-dx*3//4 if far else dx), (2 if far else 3) if dx<0 else 0
+            # Four-beat lateral walk. Feet travel backwards during support,
+            # then arc forward while unloaded, offset by a quarter cycle.
+            phase=(cycle+4*far+2*back)%8
+            length=[6,6,5,6,5,7,6,7,4,5][k]
+            dx=round(length*[1,.6,.2,-.2,-.6,-1,-.45,.55][phase])
+            lift=[0,0,0,0,0,1,4,3][phase]
+            return dx,lift
         if not sleeping and not rolling:
             for side in (-1,1):
-                foot(hip+6 if side<0 else shoulder+4,y,-swing*3//4 if side<0 else swing*3//4,
-                     side<0,True,low,2 if swing*side>0 else 0)
+                dx,lift=stride(side<0,True)
+                if habit and side>0:
+                    if k==0:dx=reach-3
+                    if bear:dx,lift=8-reach,reach//3
+                    if fox:dx=-reach//2
+                foot(hip+6 if side<0 else shoulder+4,y,dx,side<0,True,low,lift)
         # Broad shoulders, shallow dip at the loin, raised belly.
         for r,c in [(1,ink),(0,shade)]:
             oval(hip,y,10+r,h+r,c)
@@ -416,10 +489,18 @@ def frame(k, coat, cub, mane, pose):
                  (shoulder-7,y+h-2),(hip+6,y+h))
             if k!=6:line(pale,2,(hip+6,y+h-4),(shoulder-3,y+h-5))
         if not sleeping and not rolling:
-            foot(hip-3,y+2,swing,True,False,low,3 if swing<0 else 0)
+            dx,lift=stride(True,False)
+            if habit and fox:dx=-reach
+            foot(hip-3,y+2,dx,True,False,low,lift)
             oval(hip-2,y+2,6,h-2,base)
             line(light,2,(hip-5,y-3),(hip-7,y+2),(hip-5,y+5))
-            foot(shoulder-3,y+1,-swing,False,False,low,3 if swing>0 else 0)
+            dx,lift=stride(False,False)
+            if habit:
+                if k==0:dx=reach
+                if k==4:dx,lift=reach,[0,3,5,4,0,3,2,0][key]
+                if k==6 or fox:dx=reach
+                if bear:dx,lift=reach-4,(12-reach)//3
+            foot(shoulder-3,y+1,dx,False,False,low,lift)
             oval(shoulder-3,y,6,h-2,base)
         else:
             for a in [hip+1,shoulder-3,shoulder+6]:
@@ -462,7 +543,58 @@ def frame(k, coat, cub, mane, pose):
         if mane:hx=min(53,hx)
         if k==5:hy-=3
         if wolf or fox:hx=min(55,hx)
-        head(hx,hy,pose in (3,4,18,20,23))
+        if habit:
+            hy+=head_dy-dy
+            if k==0:hx=min(57,hx+reach//8);hy-=reach//6
+            if k==5:hx-=reach//2
+            if k==2:hx-=reach//4
+            if wolf:hx-=reach;hy=max(hy,27 if tilt>15 else 26)
+            if mane:hy=max(25,hy)
+            if fox:hy=max(26 if tilt else 23,hy)
+        if walking:hy-=dy
+        closed=pose in (3,4,18,20,23,46) or habit and (
+            k in (0,2,3,7) and 2<=key<=5 or fox and key==6)
+        if habit and tilt:
+            body=image
+            image=Image.new('RGBA',body.size)
+            d=ImageDraw.Draw(image)
+            head(hx,hy,closed)
+            image=image.rotate(tilt,resample=Image.Resampling.NEAREST,center=(hx,hy))
+            body.alpha_composite(image)
+            image=body
+            d=ImageDraw.Draw(image)
+        else:head(hx,hy,closed,habit and k==5 and reach>=5)
+        if habit and k==0:
+            # Keep the stretched forepaw readable below the cheek.
+            u=46+reach
+            line(ink,6,(u-5,50),(u+3,51))
+            line(pale,4,(u-5,50),(u+3,51))
+            spot(u+1,52,buff)
+        if habit and k==1:
+            # Foreleg folds at the wrist. Expose the paw against the cheek.
+            u=48+reach;v=49-reach
+            for col,width in [(ink,8),(shade,6),(base,4)]:
+                line(col,width,(44,38),(49,43),(u,v))
+            oval(u,v,4,4,ink)
+            oval(u,v-1,3,3,pale)
+            for j in (-2,0,2):spot(u+j,v-3,shade)
+        if habit and k==2 and reach>=6:
+            end=14+round(reach*1.75)
+            for col,width,off in [(ink,11,0),(shade,9,0),(base,8,-1),(light,4,-2)]:
+                line(col,width,(10,45+off),(17,50+off),(end-5,50+off),(end,48+off))
+            for u in range(21,end-2,8):line(mark,3,(u,46),(u+1,53))
+            oval(end,48,5,5,mark)
+            oval(end,47,3,3,shade)
+        if habit and bear and 2<=key<=6:
+            for j in range(3):
+                u=40-j*4+(key%2)*4
+                oval(u,51-(j+key)%3*2,1,1,shade)
+        if habit and k==4:
+            u=46+reach
+            v=50-[0,3,5,4,0,3,2,0][key]
+            line(ink,6,(u-5,v-1),(u+3,v))
+            line(pale,4,(u-5,v-1),(u+3,v))
+            for j in (0,2):spot(u+j,v+1,shade)
         if groom:
             line(ink,8,(47,47),(54,hy+11))
             line(base,6,(47,47),(54,hy+11))

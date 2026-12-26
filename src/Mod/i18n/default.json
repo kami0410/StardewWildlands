@@ -268,5 +268,15 @@
   "settings.pickup": "Cheetah auto-pickup",
   "settings.pickup.help": "In single player, cheetahs collect ordinary nearby drops.",
   "settings.quick": "Quick care on right-click",
-  "settings.quick.help": "With fish, feed within three tiles. With empty hands or a tool, pet within two. Disable to only open the guide."
+  "settings.quick.help": "With fish, feed within three tiles. With empty hands or a tool, pet within two. Disable to only open the guide.",
+  "habit.tiger": "Stretch",
+  "habit.leopard": "Rake",
+  "habit.snow": "Curl",
+  "habit.lion": "Yawn",
+  "habit.jaguar": "Paw",
+  "habit.cheetah": "Scan",
+  "habit.cougar": "Stalk",
+  "habit.wolf": "Howl",
+  "habit.bear": "Dig",
+  "habit.fox": "Pounce"
 }

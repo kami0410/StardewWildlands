@@ -184,6 +184,9 @@ for i in range(10,17):
 # Retain the original object grid. Render the animals directly at 80x64.
 from animals import frame
 sheet=sheet.resize((1920,5440), Image.Resampling.NEAREST)
+expanded=Image.new("RGBA",(3840,5440))
+expanded.paste(sheet,(0,0))
+sheet=expanded
 for row in range(85):
     if row==60:
         continue
@@ -191,7 +194,7 @@ for row in range(85):
     index=row if row<60 else row-5
     species=3 if mane else index//8
     cub=not mane and index%8>=4
-    for pose in range(24):
+    for pose in range(48):
         if pose!=5:
             animal=frame(species,index%4,cub,mane,pose)
             x0,y0,x1,y1=animal.getbbox()

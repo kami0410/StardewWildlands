@@ -104,6 +104,7 @@ public sealed partial class ModEntry
         var occupied=state.Animals.Where(t=>!t.Waiting).GroupBy(t=>(t.Map,t.Position))
             .ToDictionary(g=>g.Key,g=>g.Count());
         var tiles=new Dictionary<(GameLocation,Tile),bool>();
+        var terrain=new Dictionary<(GameLocation,Tile),Surroundings>();
         foreach (var a in state.Animals)
         {
             bool Luring(Farmer p) => p.ActiveObject?.Category==StardewValley.Object.FishCategory &&
@@ -130,12 +131,14 @@ public sealed partial class ModEntry
             var previous = a.Map;
             a.LastStepFrom=null;
             if (!a.Waiting) occupied[(previous,from)]--;
+            int oldHabit=a.HabitTicks;
             var snapshot=(a.Position,a.Action,a.Map,a.Waiting,a.Cooldown,a.Energy,a.Gesture,a.OreMark,a.ChaseTime,a.LastFind);
             bool active=a.Playing!=null || a.Following;
             if (a.Cooldown > 0) a.Cooldown--;
             a.OreMark = null;
             if (a.PrepareTravel(hereName,Dungeon(local),night,player))
             {
+                a.HabitTicks=0;
                 Regroup(a,who);
                 if (a.Waiting) { changes.Changed.Add(a); continue; }
             }
@@ -152,14 +155,45 @@ public sealed partial class ModEntry
             if (!oreByMap.TryGetValue(map,out var claimedOre)) oreByMap[map]=claimedOre=new();
             if (here && a.Following) Explore(a,map);
 
-            if (!here || !Work(a, who, map, Free, claimedOre, claimedFoes))
+            Surroundings Sense(Tile tile)
+            {
+                if (terrain.TryGetValue((map,tile),out var cached)) return cached;
+                var result=Surroundings.None;
+                int open=0;
+                foreach (var n in tile.Neighbors())
+                {
+                    var v=new Vector2(n.X,n.Y);
+                    if (!map.isTileOnMap(v)) continue;
+                    if (map.isWaterTile(n.X,n.Y)) result|=Surroundings.Water;
+                    else if (map.terrainFeatures.TryGetValue(v,out var plant))
+                    {
+                        if (plant is StardewValley.TerrainFeatures.Tree) result|=Surroundings.Tree;
+                        if (plant is StardewValley.TerrainFeatures.Grass) result|=Surroundings.Grass;
+                    }
+                    else if (map.objects.TryGetValue(v,out var item))
+                    {
+                        if (item.isForage()) result|=Surroundings.Forage;
+                    }
+                    else if (map.isTilePassable(v)) open++;
+                }
+                if (open==4) result|=Surroundings.Open;
+                return terrain[(map,tile)]=result;
+            }
+            if (here && Work(a, who, map, Free, claimedOre, claimedFoes))
+                a.HabitTicks=0;
+            else
             {
                 var friend = !night && a.Settled && !a.Following
                     ? state.Animals.Where(b => b != a && b.SpeciesId == a.SpeciesId && b.Map == a.Map && !b.Following)
                         .MinBy(b => b.Position.Distance(a.Position)) : null;
-                if (night || !a.HomeLife(here ? player : null,who.UniqueMultiplayerID,friend,Free,random))
-                    a.Think(a.Kind(), here ? player : null, here && Luring(who), night && !a.Following,
-                        Free, random, friend?.Position);
+                bool observe=here && !night && !Dungeon(map);
+                if (!observe) a.HabitTicks=0;
+                bool lured=here && Luring(who);
+                bool paused=observe && a.PauseToObserve(player,lured,night,Game1.timeOfDay,
+                    Sense(a.Position),friend?.Position,random);
+                if (!paused && (night || !a.HomeLife(here ? player : null,who.UniqueMultiplayerID,friend,Free,random)))
+                    a.Think(a.Kind(), here ? player : null, lured, night && !a.Following,
+                        Free, random, friend?.Position,observe ? Sense : null);
                 // Two walking steps per second keep a follower closer to the running farmer.
                 if (a.Action == Activity.Follow && a.Position.Distance(player) >= 3)
                     a.Think(a.Kind(), player, false, false, Free, random);
@@ -167,7 +201,7 @@ public sealed partial class ModEntry
             if (a.OreMark != null && a.Action == Activity.Rest) a.Action = Activity.Scout;
             occupied[(a.Map,a.Position)]=occupied.GetValueOrDefault((a.Map,a.Position))+1;
             Animate(a, previous, from);
-            if (active || snapshot!=(a.Position,a.Action,a.Map,a.Waiting,a.Cooldown,a.Energy,a.Gesture,a.OreMark,a.ChaseTime,a.LastFind))
+            if (active || oldHabit!=a.HabitTicks || snapshot!=(a.Position,a.Action,a.Map,a.Waiting,a.Cooldown,a.Energy,a.Gesture,a.OreMark,a.ChaseTime,a.LastFind))
                 changes.Changed.Add(a);
         }
         if (pulse%10==0 && online.Any(p=>p.currentLocation.NameOrUniqueName=="Farm")) Survey();

@@ -11,10 +11,25 @@ public sealed partial class ModEntry
 {
     private readonly Dictionary<int,(Tile From,double Time)> motion = new();
 
+    private double animationMs;
+    private readonly Dictionary<int,(int Ticks,double Start)> poses = new();
+
+    private int StationaryFrame(Animal animal)
+    {
+        if (!animal.Performing)
+        {
+            poses.Remove(animal.Id);
+            return Gait.IdleFrame(animal,animationMs);
+        }
+        if (!poses.TryGetValue(animal.Id,out var pose) || pose.Ticks!=animal.HabitTicks)
+            poses[animal.Id]=pose=(animal.HabitTicks,animationMs);
+        return Gait.HabitFrame(animal.SpeciesId,pose.Ticks,animationMs-pose.Start);
+    }
+
     private void Animate(Animal a, string map, Tile from)
     {
         if (map != a.Map || from.Distance(a.Position) > 2) motion.Remove(a.Id);
-        else if (from != a.Position) motion[a.Id] = (from, Now);
+        else if (from != a.Position) motion[a.Id] = (from, animationMs);
     }
 
     private static int Row(Animal a) => a.Kind().ArtRow(a.Adult,a.Female,a.Fur);
@@ -79,37 +94,32 @@ public sealed partial class ModEntry
                 Sprite(8,60,Center(ore)-new Vector2(0,35+(float)Math.Sin(Now/250)*4),2,ground:Center(ore).Y+36);
             if (a.ChaseTime>0 && a.Action==Activity.Chase) Sprite(13,60,Center(a.Mouse),2);
             var pos = Center(a.Position);
-            int beat=(int)(Now/175)+a.Id*3;
-            int frame=a.Action switch
-            {
-                Activity.Sleep=>4,
-                Activity.Groom or Activity.Eat=>20+beat%2,
-                Activity.Cuddle or Activity.Social=>22+beat%2,
-                Activity.Roll or Activity.Splash=>17+beat%3,
-                Activity.Pounce=>14+beat%3,
-                _=>(beat%24==0 ? 3 : 0)
-            };
+            int frame=StationaryFrame(a);
+            bool flip=a.FacingLeft;
             if (motion.TryGetValue(a.Id,out var move))
             {
-                float progress = Math.Clamp((float)(Now-move.Time)/700,0,1);
-                if (progress < 1)
+                bool two=a.LastStepFrom is Tile via && move.From!=via &&
+                    move.From.Distance(via)==1 && via.Distance(a.Position)==1;
+                bool run=Gait.Running(a.Action,two ? 2 : move.From.Distance(a.Position));
+                var profile=Routine.For(a.SpeciesId);
+                double duration=run ? profile.RunMs : profile.WalkMs;
+                float progress=Math.Clamp((float)((animationMs-move.Time)/duration),0,1);
+                if (progress<1)
                 {
-                    // Follow each leg of a two-step turn instead of cutting through the corner.
-                    if (a.LastStepFrom is Tile via && move.From!=via &&
-                        move.From.Distance(via)==1 && via.Distance(a.Position)==1)
-                        pos=progress<.5f ? Vector2.Lerp(Center(move.From),Center(via),progress*2)
-                            : Vector2.Lerp(Center(via),pos,progress*2-1);
-                    else pos = Vector2.Lerp(Center(move.From), pos, progress);
-                    int dy = a.Position.Y - move.From.Y;
-                    frame = a.Action switch
+                    Tile start=move.From, end=a.Position;
+                    if (two)
                     {
-                        Activity.Pounce=>14+(int)(progress*3),
-                        Activity.Chase or Activity.Guard or Activity.Hunt or Activity.Fetch or Activity.Retreat=>10+(int)(progress*4),
-                        _ when move.From.Distance(a.Position)>1 =>10+(int)(progress*4),
-                        _ when dy==0 => (int)(progress*4) switch { 0=>1, 2=>2, _=>0 },
-                        _=>(dy > 0 ? 6 : 8) + (int)(progress*4)%2
-                    };
+                        if (progress<.5f) end=a.LastStepFrom!.Value;
+                        else start=a.LastStepFrom!.Value;
+                        progress=progress*2%1;
+                    }
+                    // A short ease at the edges keeps the paws planted on arrival.
+                    float travel=progress*(.72f+.28f*progress*(3-2*progress));
+                    pos=Vector2.Lerp(Center(start),Center(end),travel);
+                    flip=end.X<start.X;
+                    frame=Gait.StepFrame(progress,end.Y-start.Y,run,a.Action==Activity.Pounce);
                 }
+                else motion.Remove(a.Id);
             }
             float ground=pos.Y;
             if (a.Action==Activity.Climb) pos=Center(a.Anchor)+new Vector2(-55,-51);
@@ -118,7 +128,7 @@ public sealed partial class ModEntry
             float scale=Dungeon(Game1.currentLocation) ? (a.Adult ? 2.5f : 2f) : (a.Adult ? 4f : 2.65f);
             if (a.SpeciesId=="fox") scale*=.8f;
             if (a.SpeciesId=="bear") scale*=1.08f;
-            Sprite(frame,Row(a),pos,scale,a.FacingLeft && (frame<6 || frame>=10),ground+1,target:a.Id);
+            Sprite(frame,Row(a),pos,scale,flip,ground+1,target:a.Id);
             if (a.Star)
             {
                 float glow=(float)Math.Sin(Now/300+a.Id);
