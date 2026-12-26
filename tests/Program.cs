@@ -1130,4 +1130,81 @@ Test("Animation covers all walk, passing and habit keys without wrapping early",
     Check(Gait.HabitFrame("fox",1,250)==30 && Gait.HabitFrame("snow",1,250)==28);
     Check(Gait.StepFrame(1,0,true,false)==13 && Gait.Running(Activity.Roam,2));
 });
+Test("Animal calls align with all ten gestures and never repeat on a held frame", _ =>
+{
+    foreach (var species in Species.All)
+    {
+        var gate=new CallGate(new AlwaysCall());
+        int cue=CallGate.Cue(species.Id);
+        Check(cue is >=25 and <=30);
+        int count=0;
+        for(int t=0;t<2000;t+=16)
+        {
+            int frame=Gait.HabitFrame(species.Id,2-t/1000,t%1000);
+            if (gate.Begin(1,species.Id,frame,15000+t,2,45,true))
+            {
+                Check(frame==cue);
+                count++;
+            }
+        }
+        Check(count==1 && !gate.Begin(1,species.Id,cue,300000,1,45,true));
+    }
+});
+Test("A skipped cue stays silent when unmuted, approached, or redrawn", _ =>
+{
+    var gate=new CallGate(new AlwaysCall());
+    Check(!gate.Begin(1,"lion",26,30000,1,45,true));
+    foreach (var pair in new[]{(9,true),(1,false)})
+    {
+        gate.Begin(1,"lion",25,35000,1,45,true);
+        Check(!gate.Begin(1,"lion",26,36000,pair.Item1,45,pair.Item2));
+        Check(!gate.Begin(1,"lion",26,36500,1,45,true));
+    }
+    Check(!gate.Begin(1,"lion",0,37000,1,45,true));
+});
+Test("A crowd shares one interval and every species has two minutes of quiet", _ =>
+{
+    var gate=new CallGate(new AlwaysCall());
+    bool Hear(string kind,int id,int ms,int interval=45)
+    {
+        int frame=CallGate.Cue(kind);
+        gate.Begin(id,kind,frame-1,ms-1,1,interval,true);
+        return gate.Begin(id,kind,frame,ms,1,interval,true);
+    }
+    Check(!Hear("wolf",1,11999) && Hear("wolf",1,12000));
+    Check(!Hear("fox",2,12000) && !Hear("tiger",3,56999));
+    Check(Hear("fox",2,57000) && !Hear("wolf",4,131999) && Hear("wolf",4,132000));
+    gate.EnterMap(167000);
+    Check(!Hear("bear",6,178999) && Hear("bear",6,179000));
+    gate.EnterMap(180000);
+    Check(!Hear("snow",7,195000) && !Hear("snow",7,358999,180) && Hear("snow",7,359000,180));
+});
+Test("Eighty animals over ten minutes respect the global sound budget", _ =>
+{
+    var gate=new CallGate(new Random(24));
+    var counts=new Dictionary<string,int>();
+    int previous=-45000;
+    for(int t=0;t<600000;t+=3000)
+    for(int i=0;i<80;i++)
+    {
+        string k=Species.All[(i+t/3000)%10].Id;
+        int frame=CallGate.Cue(k);
+        gate.Begin(i,k,frame-1,t-1,2,45,true);
+        if (!gate.Begin(i,k,frame,t,2,45,true)) continue;
+        Check(t-previous>=45000 && t-counts.GetValueOrDefault(k,-120000)>=120000);
+        counts[k]=previous=t;
+    }
+    Check(counts.Count>2);
+});
+Test("Attenuation and both volume controls are independent", _ =>
+{
+    Check(CallGate.Gain(0,35,1)==.35f && CallGate.Gain(4,35,1)<.35f);
+    Check(CallGate.Gain(8,35,.5f)>0 && CallGate.Gain(9,100,1)==0);
+    Check(CallGate.Gain(1,0,1)==0 && CallGate.Gain(1,100,0)==0);
+});
 Console.WriteLine($"{passes} scenarios passed.");
+
+sealed class AlwaysCall : Random
+{
+    public override int Next(int maxValue) => 0;
+}

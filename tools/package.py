@@ -2,6 +2,7 @@
 import json
 import re
 import struct
+import wave
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
@@ -44,13 +45,26 @@ mod_sources = "\n".join(path.read_text() for path in Path("src/Mod").glob("*.cs"
 require(not re.search(r"SButton\.[A-Z]\b|Keys\.[A-Z]\b",mod_sources), "letter shortcut in Wildlands")
 require(all(not any("Key" in token for token in values) for values in labels.values()), "shortcut placeholder")
 
-for key in ("tiger","leopard","snow","lion","jaguar","cheetah","cougar","wolf","bear","fox"):
+species=("tiger","leopard","snow","lion","jaguar","cheetah","cougar","wolf","bear","fox")
+for key in species:
     for prefix in ("species.","skill.","special.","habit."):
         require(prefix+key in labels, "missing species label "+prefix+key)
 for key in ("Lodge","Tower","Pool"):
     require("cost"+key in labels and "build"+key in labels,"missing facility "+key)
 
 files = {}
+samples=set()
+for key in species:
+    path=Path("src/Mod/assets/calls",key+".wav")
+    with wave.open(str(path),"rb") as cue:
+        require((cue.getnchannels(),cue.getframerate(),cue.getsampwidth())==(1,24000,2),"call format "+key)
+        count=cue.getnframes()
+        require(4800<=count<=48000,"call duration "+key)
+        raw=cue.readframes(count)
+        require(len(raw)==2*count and raw not in samples,"missing samples or repeated call "+key)
+        require(500<max(abs(v) for v, in struct.iter_unpack("<h",raw))<32000,"silent or clipped call "+key)
+        samples.add(raw)
+    files["StardewWildlands/assets/calls/"+key+".wav"]=path
 for name in [mod["EntryDll"], "Wildlands.Core.dll"]:
     files["StardewWildlands/"+name] = Path("src/Mod/bin/Release/net6.0", name)
 for name in ["manifest.json","i18n/default.json","i18n/zh.json"]:

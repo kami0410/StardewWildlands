@@ -50,6 +50,11 @@ public sealed partial class ModEntry
         Toggle("auto",()=>config.AutoTrackOnDiscovery,v=>config.AutoTrackOnDiscovery=v);
         api.AddNumberOption(m,()=>config.TrackSeconds,v=>config.TrackSeconds=v,Text("seconds"),
             Text("seconds.help"),0,60,5,null,"seconds");
+        api.AddSectionTitle(m,Text("voice"));
+        api.AddNumberOption(m,()=>config.CallVolume,v=>config.CallVolume=v,Text("volume"),
+            Text("volume.help"),0,100,5,v=>v+"%","volume");
+        api.AddNumberOption(m,()=>config.CallInterval,v=>config.CallInterval=v,Text("interval"),
+            Text("interval.help"),20,180,5,null,"interval");
         api.AddSectionTitle(m,Text("position"));
         api.AddNumberOption(m,()=>config.PawX,v=>config.PawX=v,Text("x"),null,0,3840,1,null,"x");
         api.AddNumberOption(m,()=>config.PawY,v=>config.PawY=v,Text("y"),null,0,2160,1,null,"y");

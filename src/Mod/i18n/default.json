@@ -278,5 +278,10 @@
   "habit.cougar": "Stalk",
   "habit.wolf": "Howl",
   "habit.bear": "Dig",
-  "habit.fox": "Pounce"
+  "habit.fox": "Pounce",
+  "settings.voice": "Animal calls",
+  "settings.volume": "Call volume",
+  "settings.volume.help": "Scales with game sound effects. Set to 0 to mute calls on this client.",
+  "settings.interval": "Minimum interval (seconds)",
+  "settings.interval.help": "Shared by all animals. Each species waits at least two minutes. Only some nearby gestures make sounds."
 }

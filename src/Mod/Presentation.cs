@@ -129,6 +129,7 @@ public sealed partial class ModEntry
             if (a.SpeciesId=="fox") scale*=.8f;
             if (a.SpeciesId=="bear") scale*=1.08f;
             Sprite(frame,Row(a),pos,scale,flip,ground+1,target:a.Id);
+            CheckCall(a,frame);
             if (a.Star)
             {
                 float glow=(float)Math.Sin(Now/300+a.Id);

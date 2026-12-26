@@ -278,5 +278,10 @@
   "habit.cougar": "伏低潜行",
   "habit.wolf": "仰头长嗥",
   "habit.bear": "刨土觅食",
-  "habit.fox": "侧耳扑猎"
+  "habit.fox": "侧耳扑猎",
+  "settings.voice": "动物叫声",
+  "settings.volume": "叫声音量",
+  "settings.volume.help": "跟随游戏音效音量。设为 0 可静音，仅对自己生效。",
+  "settings.interval": "最短间隔（秒）",
+  "settings.interval.help": "所有动物共用此间隔。同一物种至少间隔两分钟。仅部分近距离动作会发声。"
 }

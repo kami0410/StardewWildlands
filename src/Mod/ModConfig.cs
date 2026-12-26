@@ -15,11 +15,15 @@ public sealed class ModConfig
     public bool Guard { get; set; } = true;
     public bool DirectInteraction { get; set; } = true;
     public bool QuickCare { get; set; } = true;
+    public int CallVolume { get; set; } = 35;
+    public int CallInterval { get; set; } = 45;
     public int PawX { get; set; } = 16;
     public int PawY { get; set; } = 144;
 
     public void Normalize()
     {
+        CallVolume=Math.Clamp(CallVolume,0,100);
+        CallInterval=Math.Clamp(CallInterval,20,180);
         TrackSeconds=Math.Clamp(TrackSeconds,0,60);
         GuideScale=float.IsFinite(GuideScale) ? Math.Clamp(GuideScale,.75f,2.5f) : 1.75f;
         if (!Enum.IsDefined(GuideButton) || GuideButton is SButton.MouseLeft or SButton.MouseRight ||
