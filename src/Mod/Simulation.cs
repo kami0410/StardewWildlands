@@ -87,7 +87,7 @@ public sealed partial class ModEntry
             {
                 if (state.Animals.Any(b=>b.Map==here && b.Position==spot) || !Clear(local,spot) || spot.Neighbors().Count(t => Clear(local,t)) < 3) continue;
                 var found=state.Discover(Today,spot,kind)!;
-                if (who==Game1.player) { selected=found.Id; Say("found"); }
+                if (who==Game1.player) Discovery(found.Id);
                 else
                 {
                     focus[who.UniqueMultiplayerID]=found.Id;

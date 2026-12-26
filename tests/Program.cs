@@ -948,4 +948,36 @@ Test("An offered or owned wild animal is invalid", a =>
     var r=new Reserve();a.Id=1;r.Animals.Add(a);
     a.Owner=23;Check(!r.Valid());a.Owner=0;a.Offered=true;Check(!r.Valid());
 });
+Test("Unselected and discovered animals leave no implicit trail", a =>
+{
+    a.Id=1;
+    var trail=new TrailGuide();
+    Check(!trail.Active(a,"Forest",0));
+    trail.Begin(a,"Forest",0,10);
+    Check(!trail.Active(a,"Forest",11));
+});
+Test("Manual trails time out and are local to one animal and one map", a =>
+{
+    a.Id=1;
+    var trail=new TrailGuide();
+    trail.Begin(a,"Forest",20,100);
+    Check(trail.Active(a,"Forest",20099) && !trail.Active(a,"Forest",20100));
+    Check(!trail.Active(new Animal { Id=2 },"Forest",500));
+    Check(!trail.Active(a,"Farm",500));
+    trail.Clear();
+    Check(!trail.Active(a,"Forest",500));
+});
+Test("No footprints for a settled, absent or waiting animal", a =>
+{
+    a.Id=1;
+    var trail=new TrailGuide();
+    trail.Begin(a,"Farm",20,0);
+    Check(!trail.Active(a,"Forest",1));
+    trail.Begin(a,"Forest",20,0);
+    Check(!trail.Active(null,"Forest",1));
+    a.Waiting=true;
+    Check(!trail.Active(a,"Forest",1));
+    a.Waiting=false; a.Settled=true;
+    Check(!trail.Active(a,"Farm",1));
+});
 Console.WriteLine($"{passes} scenarios passed.");

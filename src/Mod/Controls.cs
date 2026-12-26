@@ -22,10 +22,24 @@ public sealed partial class ModEntry
         if (held!=null && pending!=null && Context.IsWorldReady && Game1.activeClickableMenu==null &&
             (e.Button.IsActionButton() || e.Button.IsUseToolButton() || e.Button is SButton.MouseLeft or SButton.MouseRight))
         { Helper.Input.Suppress(e.Button); return; }
-        if (!HudAvailable() || Helper.Input.IsSuppressed(e.Button)) return;
+        if (Helper.Input.IsSuppressed(e.Button)) return;
+        bool shortcut=config.GuideButton!=SButton.None && e.Button==config.GuideButton;
+        if (shortcut && Game1.activeClickableMenu is GuideMenu guide)
+        {
+            Helper.Input.Suppress(e.Button);
+            guide.exitThisMenu(false);
+            return;
+        }
+        if (!HudAvailable()) return;
+        if (shortcut)
+        {
+            Helper.Input.Suppress(e.Button);
+            Game1.activeClickableMenu=new GuideMenu(this);
+            return;
+        }
         if (e.Button == SButton.MouseLeft)
         {
-            if (!Paw.Contains(Game1.getMousePosition(true))) return;
+            if (!config.ShowPaw || !Paw.Contains(Game1.getMousePosition(true))) return;
         }
         else
         {

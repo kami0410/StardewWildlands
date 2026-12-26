@@ -51,6 +51,7 @@ public sealed partial class ModEntry
     private void SelectTarget(int id)
     {
         if (selected==id) return;
+        trail.Clear();
         selected=id;
         if (!Context.IsMainPlayer) SendTo(Game1.MasterPlayer.UniqueMultiplayerID,"focus-v7",id);
     }

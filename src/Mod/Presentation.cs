@@ -48,7 +48,8 @@ public sealed partial class ModEntry
         if (resource is Tile find) Sprite(15,60,Center(find)-new Vector2(0,22),3,ground:Center(find).Y+46);
         if (danger is Tile alert) Sprite(16,60,Center(alert)-new Vector2(0,52),3,ground:Center(alert).Y+45);
         var selectedAnimal=Current;
-        if (config.Tracks && selectedAnimal is { Settled:false } track && track.Map==Here)
+        if (config.TrackSeconds>0 && selectedAnimal is Animal track && HudAvailable() &&
+            trail.Active(track,Here,Environment.TickCount64))
         {
             for (int i=0;i<track.Trail.Count;i++)
                 Sprite(14,60,Center(track.Trail[i]),1.6f,opacity:.22f+.1f*i);
@@ -134,7 +135,7 @@ public sealed partial class ModEntry
 
     private void DrawPaw(object? sender, RenderedHudEventArgs e)
     {
-        if (!HudAvailable()) return;
+        if (!config.ShowPaw || !HudAvailable()) return;
         var b = e.SpriteBatch;
         var r = Paw;
         bool hover = r.Contains(Game1.getMousePosition(true));

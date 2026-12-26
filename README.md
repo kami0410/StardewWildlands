@@ -1,18 +1,25 @@
 # Stardew Wildlands · 星露谷：荒野生灵
 
-**2.0.0-beta.2 · 荒野伙伴**　十种动物，每人可带三只，支持联机领养。测试版，请备份存档。
+**2.0.0-beta.3 · 荒野伙伴**　十种动物，每人可带三只，支持联机领养。测试版，请备份存档。
 
 ![老虎、花豹、雪豹、狮子、美洲豹、猎豹、美洲狮、灰狼、棕熊与赤狐](docs/cats.png)
 
 ## 安装
 
-本机测试使用 Stardew Valley 1.6.15、SMAPI 4.5.2 和兼容的 Content Patcher 2.x。升级前退出游戏，备份存档和自定义 config.json，移走旧版两个模组目录。把 StardewWildlands-2.0.0-beta.2.zip 解压到 Mods，确认 StardewWildlands 和 [CP] Stardew Wildlands 中各有 manifest.json。所有联机玩家安装同一版本。
+本机测试使用 Stardew Valley 1.6.15、SMAPI 4.5.2 和兼容的 Content Patcher 2.x。升级前退出游戏，备份存档和自定义 config.json，移走旧版两个模组目录。把 StardewWildlands-2.0.0-beta.3.zip 解压到 Mods，确认 StardewWildlands 和 [CP] Stardew Wildlands 中各有 manifest.json。所有联机玩家安装同一版本。
+
+## 手册与模组设置
+
+- 默认按 **F5** 打开或关闭手册。也可在两格内右键点击动物或兽窝。默认隐藏屏幕爪印，隐藏后原位置不拦截鼠标。发现动物时默认不弹提醒。
+- 在伙伴页选中当前地图上尚未安家的动物，点 **追踪足迹**，脚印显示 20 秒。可以点「停止追踪」提前结束。换图、换目标、过夜或返回标题都会清除追踪。仅打开手册、选中动物或重进地图不会开启追踪。
+- 已装 [Generic Mod Config Menu](https://www.nexusmods.com/stardewvalley/mods/5098) 的玩家可以打开游戏设置下方的 **MOD 选项 → Stardew Wildlands**。支持调整按键、屏幕爪印及位置、近距离互动、手册缩放、发现提示、发现时自动追踪、足迹时长、护卫和猎豹拾取。时长设为 **0** 可彻底关闭足迹。记得保存。
+- 联机时每个人决定自己的显示和按键，护卫行为由房主控制。GMCM 可选，没安装也能用默认键。升级时旧版 Tracks 不会开启自动追踪，其他同名设置沿用。隐藏按钮且清空快捷键时，重新使用 F5。
 
 ## 和朋友一起玩
 
 所有玩家都用 SMAPI 启动。旧存档给每位新朋友留一间空闲联机小屋。房主从「合作」主持农场，朋友在「合作 → 加入」选择农场或输入邀请码。同一版安装包包含两个目录，两边都要装齐。
 
-- **直接交给朋友**　选一只已安家、未怀孕的伙伴，让它回窝。主人和朋友都到兽窝三格内。主人点「爪印 → 伙伴 → 开放领养」，朋友选中同一只，点「领养 → 入队」。开放期间其他玩家也可领养。领养前主人可取消。改名、亲密、毛色和设施随伙伴保留。旧版驯服的伙伴默认归房主。
+- **直接交给朋友**　选一只已安家、未怀孕的伙伴，让它回窝。主人和朋友都到兽窝三格内。主人点「F5 → 伙伴 → 开放领养」，朋友选中同一只，点「领养 → 入队」。开放期间其他玩家也可领养。领养前主人可取消。改名、亲密、毛色和设施随伙伴保留。旧版驯服的伙伴默认归房主。
 - **朋友自己养**　朋友可以独自出门找动物。信任满的那次投喂决定主人。回农场面朝空地放置兽窝，之后可自行布置、建造、改名、繁育、接物和下矿。配对只选择同一主人名下的动物，幼崽归母兽的主人。
 - **各自组队**　每人最多三只。「小队出游」只列自己的队员。朋友可以单独换图、进矿、切换分工和召回。退出时该玩家的伙伴回窝，用原农场角色重连后再点入队。
 - **一起照料**　所有玩家都能喂鱼和抚摸，每只动物每天各一次。照料不改变已驯服伙伴的归属。图鉴、八枚勋章、动物名额、每日捕猎和一次性星光事件由全农场共享。
@@ -20,7 +27,7 @@
 
 ## 第一次出门
 
-- 上午去煤矿森林，点左侧爪印，选择「出没图鉴」。左右箭头或滚轮可翻页。选中一只野生动物后，金色脚印会给出方向和最近留下的足迹。水面和建筑仍需绕行。
+- 上午去煤矿森林，按 F5，选择「出没图鉴」。左右箭头或滚轮可翻页。在伙伴页点「追踪足迹」后，金色脚印会给出方向和最近留下的足迹。水面和建筑仍需绕行。
 - 三格内手持鱼投喂，每天一次。信任满后回农场，面朝空地点击「兽窝」。近距离抚摸或喂食会留下照顾者的气味。
 - 「成长手记」显示当前伙伴的情绪、亲密、专长和栖息地。每次有效投喂、抚摸、当日首次接物分别增加 4、6、5 点亲密。24 点起，伙伴有时会主动靠近它记住的照顾者。60 点起，饱食且精力充沛时会显示依恋。
 - 在窝边让伙伴回窝。手持 **30 木材**点击林间小屋，再手持 **5 硬木**或 **20 石头**建攀爬架或戏水池。小屋使隔夜饥饿减少至多 5 点。每只动物当天首次使用攀爬架或水池时恢复 8 点体力和 2 点亲密。围场内三项齐全，每晚额外恢复 10 体力。设施随窝迁移，独立绘制，无碰撞和可进入室内空间。
@@ -29,7 +36,7 @@
 
 ## 出没图鉴
 
-点击屏幕左侧的 **爪印 → 出没图鉴**，高亮当前地点、时间对应的物种。时间限制只影响新个体的发现。老虎从玛妮牧场附近寻找空地，其他动物在到场玩家周围四至九格可放置区域尝试出现。野外地图和数值为游戏设计。
+按 **F5 → 出没图鉴**，高亮当前地点、时间对应的物种。时间限制只影响新个体的发现。老虎从玛妮牧场附近寻找空地，其他动物在到场玩家周围四至九格可放置区域尝试出现。野外地图和数值为游戏设计。
 
 |物种|出没地图|时段|驯化投喂次数|成年天数|繁育空地|产期|特点|
 |---|---|---|---:|---:|---:|---:|---|
@@ -48,7 +55,7 @@
 
 ## 操作
 
-无需绑定任何键。点击屏幕左侧的爪印，或在两格内对着动物或兽窝所在的空地使用鼠标右键或手柄原版交互键。用手柄时在手册内可用方向键切换按钮、确认键选择、返回键退出。伙伴列表支持滚轮和翻页。若地块还有原版可交互内容，请使用爪印入口。
+按 F5，或在两格内对着动物或兽窝所在的空地使用鼠标右键或手柄原版交互键。用手柄时在手册内可用方向键切换按钮、确认键选择、返回键退出。伙伴列表支持滚轮和翻页。若地块还有原版可交互内容，请按 F5 打开手册。
 
 |菜单|玩法|
 |---|---|
@@ -72,7 +79,7 @@
 
 ## 和伙伴下矿
 
-先在农场让伙伴入队，点 **爪印 → 小队出游**，点击每只伙伴卡片的绿色按钮轮换分工。可以在矿层中途调整。推荐带一只护卫和一只寻矿伙伴，第三只按需要选择。手册会显示饱食、体力和当前状态。
+先在农场让伙伴入队，按 **F5 → 小队出游**，点击每只伙伴卡片的绿色按钮轮换分工。可以在矿层中途调整。推荐带一只护卫和一只寻矿伙伴，第三只按需要选择。手册会显示饱食、体力和当前状态。
 
 - **护卫**。优先拦截靠近带队玩家的史莱姆、蝙蝠。每轮各自选择不同目标。只有成年、饱食至少 20 且体力足够的伙伴能攻击。成功后冷却三次模拟更新。配置 Guard 为 false 可关闭主动攻击。
 - **寻矿**。成年、饱食至少 20、体力至少 5 时，标记一处附近可以走到的原版矿石。蓝色宝石标记随矿石被开采而消失。搜索沿可通行格展开，基础六步，默契每四点增加一步，最多九步。优先级为铱、金、铁、铜，同级优先最近的。多名寻矿伙伴分头标记。仍需玩家用镐开采。
@@ -92,15 +99,15 @@
 
 幼崽先和母兽共窝，选中幼崽并在农场面向空地点击迁窝即可分窝。手册中的双亲编号 0 表示野生来源。W 和 G 为白色、金色隐性等位基因数。各两份时表达，形成琥珀、雪白、金黄、珍珠四种色系。首对野生个体均为双杂合。成年雄狮有独立鬃毛帧。
 
-成功捕猎或护卫每五次提升一级，最高五级。追猎鹌鹑限时 25 次模拟更新，成功额外恢复 25 饱食。矿区外晚上九点或进入不支持的地图会回窝。爪印位置可用 config.json 的 PawX 和 PawY 调整。将 DirectInteraction 设为 false 可只用爪印入口。旧配置的快捷键字段会被忽略。
+成功捕猎或护卫每五次提升一级，最高五级。追猎鹌鹑限时 25 次模拟更新，成功额外恢复 25 饱食。矿区外晚上九点或进入不支持的地图会回窝。若在设置中开启屏幕爪印，位置可用 PawX 和 PawY 调整。关闭 DirectInteraction 可禁用右键入口。
 
 ## 已知限制
 
-世界状态由房主保存。不支持分屏。窝和设施为独立绘制的非阻挡物，原版围栏参与地图可通行性判断。遮挡、改图出生点、矿井换层、多人同步和高密度养殖性能需要实测。随行距离过远会传送到身边。GuideScale 控制手册最大缩放，默认 1.75。Tracks 控制野生足迹。首次升级读取 v6 至 v1 的旧记录，保存时另写 v7。v5 的初始亲密为信任的五分之一向下取整加双倍默契。降级时恢复原始备份。
+世界状态由房主保存。不支持分屏。窝和设施为独立绘制的非阻挡物，原版围栏参与地图可通行性判断。遮挡、改图出生点、矿井换层、多人同步和高密度养殖性能需要实测。随行距离过远会传送到身边。GuideScale 控制手册最大缩放，默认 1.75。TrackSeconds 控制追踪时长。首次升级读取 v6 至 v1 的旧记录，保存时另写 v7。v5 的初始亲密为信任的五分之一向下取整加双倍默契。降级时恢复原始备份。
 
 ## English quick start
 
-Back up your save. Install both folders on every client with SMAPI 4.4.0 and compatible Content Patcher 2.x for Stardew Valley 1.6.15. Beta build. Install the same version on every peer. Upgrade writes a separate v7 record. Restore a backup before downgrading. Click the paw for companions, the two-page guide, outings and the journal. Grey wolves visit the railroad from 4 pm, brown bears the mountain from noon and red foxes the bus stop from 5 pm until 9 pm. Build a lodge with 30 wood, a tower with 5 hardwood and a pool with 20 stone near a recalled companion. No keyboard shortcuts are required. Right-click an animal or den on clear ground within two tiles. To use only the paw, set DirectInteraction to false. PawX and PawY adjust its position.
+Back up your save. Install both folders on every client with SMAPI 4.4.0 and compatible Content Patcher 2.x for Stardew Valley 1.6.15. Beta build. Install the same version on every peer. Upgrade writes a separate v7 record. Restore a backup before downgrading. Press F5 for companions, the two-page guide, outings and the journal. Grey wolves visit the railroad from 4 pm, brown bears the mountain from noon and red foxes the bus stop from 5 pm until 9 pm. Build a lodge with 30 wood, a tower with 5 hardwood and a pool with 20 stone near a recalled companion. The HUD paw, discovery alerts and automatic tracking are off by default. Use Track on the companion page to show footprints for 20 seconds. Change maps to clear. Set TrackSeconds to 0 to disable. Customize the key and display in Generic Mod Config Menu (optional). Right-click an animal or den on clear ground within two tiles. Set DirectInteraction to false to disable right-click. PawX and PawY adjust its position.
 
 Select a wild animal and hold a fish to attract it. Choose Feed within three tiles once daily. At full trust face clear farm ground and choose Den. Farmhands can tame, house, name, breed and lead their own companions. The final feeding determines ownership. To transfer a settled companion, recall it and select Offer near the den. Another farmer can use Adopt there. Each farmer has three independent travel slots. Everyone can feed and pet. Older saves assign tame animals to the host. Use Furnish near the den with wood and fiber in turn. Keep at least 20 connected clear tiles in each 5×5 area to accommodate any species. Pair unrelated adults of the same species at home within twelve tiles, with at least 60 fullness. Each species has eight slots including unborn cubs.
 

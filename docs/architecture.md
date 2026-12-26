@@ -1,3 +1,7 @@
+# 2.0.0-beta.3 手册与追踪
+
+在 GameLaunched 时通过可选的 Generic Mod Config Menu API 注册本地配置，默认 F5 开关手册。ShowPaw 同时控制绘制和命中。DiscoveryAlerts 和 AutoTrackOnDiscovery 独立选择，默认均关闭。放弃旧版默认开启的 Tracks 字段，防止旧配置让足迹再次自动出现。TrailGuide 只保存本地目标和单调时钟截止时间，不随存档或网络传输。换图、换目标、过夜、返回标题、重置或保存设置后结束追踪。世界存档及联机协议保持 v7。
+
 # 2.0.0-beta.2 联机伙伴
 
 存档使用 reserve-v7，依次尝试旧版 v6 至 v1。只写入 v7，旧键保留。遇到无法验证的记录停写。Owner 为 0 表示已驯服动物属于房主，其他值对应农场角色的长期多人 ID，可为负数。Keeper 仅标记最近照顾者。旧版成年动物及幼崽不根据 Keeper 转移所有权。Offered 记录开放领养，接手后立即清除。每日照料限制、猎物及星光事件以农场为单位。三只随行上限及接物玩具按 Owner 分组。

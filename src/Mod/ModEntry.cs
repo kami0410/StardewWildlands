@@ -13,6 +13,7 @@ public sealed partial class ModEntry : Mod
     private readonly Random random = new();
     private Reserve state = new();
     private ModConfig config = new();
+    private readonly TrailGuide trail=new();
     private int selected;
     private bool locked;
     private static double Now => Game1.currentGameTime.TotalGameTime.TotalMilliseconds;
@@ -30,10 +31,13 @@ public sealed partial class ModEntry : Mod
     public override void Entry(IModHelper helper)
     {
         config = helper.ReadConfig<ModConfig>();
+        config.Normalize();
         var events = helper.Events;
+        events.GameLoop.GameLaunched += (_,_) => RegisterSettings();
         events.GameLoop.ReturnedToTitle += (_, _) =>
         {
             state = new();
+            trail.Clear();
             motion.Clear();
             ResetField();
             ClearPeers();
@@ -61,6 +65,7 @@ public sealed partial class ModEntry : Mod
         };
         events.GameLoop.DayStarted += (_, _) =>
         {
+            trail.Clear();
             motion.Clear();
             ResetField();
             if (!Context.IsMainPlayer || locked) return;
@@ -81,7 +86,7 @@ public sealed partial class ModEntry : Mod
         events.GameLoop.OneSecondUpdateTicked += Tick;
         events.Input.ButtonPressed += Input;
         events.Display.RenderedStep += Draw;
-        events.Player.Warped += (_, e) => { if (e.IsLocalPlayer) ResetField(); };
+        events.Player.Warped += (_, e) => { if (e.IsLocalPlayer) { trail.Clear(); ResetField(); } };
         events.Display.RenderedHud += DrawPaw;
         events.Multiplayer.ModMessageReceived += Receive;
         events.Multiplayer.PeerConnected += (_, _) => Sync();
@@ -108,6 +113,15 @@ public sealed partial class ModEntry : Mod
         return Reserve.Migrate(Helper.Data.ReadSaveData<Animal>("tiger-v1"));
     }
 
+    private void Discovery(int id)
+    {
+        if (state.Animals.Find(a=>a.Id==id) is not Animal found || found.Map!=Here) return;
+        selected=id;
+        trail.Clear();
+        if (config.AutoTrackOnDiscovery) trail.Begin(found,Here,config.TrackSeconds,Environment.TickCount64);
+        if (config.DiscoveryAlerts) Say("found");
+    }
+
     private void RequestState() => Helper.Multiplayer.SendMessage(7,"hello-v7",
         new[] { ModManifest.UniqueID }, new[] { Game1.MasterPlayer.UniqueMultiplayerID });
 
@@ -129,7 +143,7 @@ public sealed partial class ModEntry : Mod
         }
         if (e.FromPlayerID != Game1.MasterPlayer.UniqueMultiplayerID) return;
         if (e.Type=="result-v7") { ReceiveResult(e.ReadAs<Reply>()); return; }
-        if (e.Type=="found-v7") { selected=e.ReadAs<int>(); Say("found"); return; }
+        if (e.Type=="found-v7") { Discovery(e.ReadAs<int>()); return; }
         if (e.Type=="notice-v7") { Say(e.ReadAs<string>()); return; }
         if (e.Type == "movement-v7")
         {

@@ -179,7 +179,7 @@ public sealed partial class ModEntry
                 Button(24,508,68,40,"<",()=>atlasPage=1-atlasPage);
                 Label($"{atlasPage+1} / 2",100,514,84,Ink,true);
                 Button(192,508,68,40,">",()=>atlasPage=1-atlasPage);
-                Label(T("tracksHelp"),282,514,532,Forest);
+                Label(T(mod.config.TrackSeconds>0 ? "tracksHelp" : "tracksDisabled"),282,514,532,Forest);
                 Label(T("atlasHelp"),32,552,790,Forest);
             }
             else if (tab == 2)
@@ -283,16 +283,34 @@ public sealed partial class ModEntry
                     T(a.LastFed==a.Day?"fedToday":"meal"),326,340,495,Forest);
                 void Do(Command c,int col,int row,string label,string help) =>
                     Button(326+126*col,384+64*row,119,56,T(label),()=>Run(c,a.Id),c==Command.Follow && a.Following,T(help));
-                Do(Command.Pet,0,0,"petKey","noPet");
-                Do(Command.Feed,1,0,"feedKey","meal");
-                if (!a.Tame || a.ManagedBy(LocalOwner))
+                if (a.Tame)
                 {
-                    Do(Command.Follow,2,0,a.Following?"leave":"join","teamHelp");
-                    Do(Command.Name,3,0,"rename","nameError");
+                    Do(Command.Pet,0,0,"petKey","noPet");
+                    Do(Command.Feed,1,0,"feedKey","meal");
+                }
+                else Button(326,384,245,56,T("feedKey"),()=>Run(Command.Feed,a.Id),false,T("meal"));
+                if (!a.Settled && a.Map==Here && !a.Waiting && mod.config.TrackSeconds>0)
+                {
+                    bool tracking=mod.trail.Active(a,Here,Environment.TickCount64);
+                    Button(578,384,245,56,T(tracking?"stopTracking":"startTracking"),()=>
+                    {
+                        if (tracking) mod.trail.Clear();
+                        else mod.trail.Begin(a,Here,mod.config.TrackSeconds,Environment.TickCount64);
+                        Close();
+                    },tracking,T("trackingHelp"));
+                }
+                if (a.ManagedBy(LocalOwner) && !a.Offered)
+                {
+                    if (a.Settled)
+                    {
+                        Do(Command.Follow,2,0,a.Following?"leave":"join","teamHelp");
+                        Do(Command.Name,3,0,"rename","nameError");
+                        Do(Command.Improve,1,1,"upgrade","materials");
+                        Do(Command.Breed,2,1,"pair","pairHelp");
+                        Do(Command.Hunt,3,1,"huntKey","noHunt");
+                    }
+                    else Do(Command.Name,1,1,"rename","nameError");
                     Do(Command.Home,0,1,a.Settled?"move":"den","homeHelp");
-                    Do(Command.Improve,1,1,"upgrade","materials");
-                    Do(Command.Breed,2,1,"pair","pairHelp");
-                    Do(Command.Hunt,3,1,"huntKey","noHunt");
                 }
                 Label(T("mood."+a.Feeling())+"   "+T("love")+" "+a.Affection+"   "+T("skill."+a.SpeciesId)+(a.Star ? "   "+T("star") : ""),326,514,495,Forest);
                 if (a.CanOffer() && (a.ManagedBy(LocalOwner) || a.Offered))
