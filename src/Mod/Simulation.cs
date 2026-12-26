@@ -30,62 +30,101 @@ public sealed partial class ModEntry
                map.isTilePassable(point) && !map.IsTileBlockedBy(point);
     }
 
-    private bool Occupied(Animal a, Tile t) => state.Animals.Any(b =>
-        b != a && !b.Waiting && b.Map == Here && b.Position == t);
+    private bool Occupied(Animal a, Tile t,string here) => state.Animals.Any(b =>
+        b != a && !b.Waiting && b.Map == here && b.Position == t);
 
-    private void Regroup(Animal a)
+    private void Regroup(Animal a,Farmer who)
     {
-        var map=Game1.currentLocation;
+        var map=who.currentLocation;
+        var here=map.NameOrUniqueName;
+        var player=At(who);
         bool OpenGround(Tile t)
         {
-            if (!Dungeon(map) && !Expedition.Entrance(Here)) return Walkable(map,t);
+            if (!Dungeon(map) && !Expedition.Entrance(here)) return Walkable(map,t);
             var v=new Vector2(t.X,t.Y);
             // A moving slime can block a landing, but must not disconnect the entire floor.
             return map.isTileOnMap(v) && !map.isWaterTile(t.X,t.Y) && map.isTilePassable(v) &&
                 !map.IsTileBlockedBy(v,CollisionMask.All & ~CollisionMask.Characters & ~CollisionMask.Farmers);
         }
-        var landing=Expedition.Landing(Player,OpenGround,t=>Occupied(a,t) || !Walkable(map,t));
-        if (landing is null && a.KeepLanding(Here,Player,OpenGround,t=>Occupied(a,t))) return;
-        a.Arrive(Here,Player,landing);
+        var landing=Expedition.Landing(player,OpenGround,t=>Occupied(a,t,here) || !Walkable(map,t));
+        if (landing is null && a.KeepLanding(here,player,OpenGround,t=>Occupied(a,t,here))) return;
+        a.Arrive(here,player,landing);
         motion.Remove(a.Id);
     }
 
     private void Tick(object? sender, OneSecondUpdateTickedEventArgs e)
     {
-        if (!Context.IsWorldReady || !Context.IsMainPlayer || locked || !Context.CanPlayerMove ||
-            Game1.eventUp || !Game1.shouldTimePass()) return;
-        bool night = Game1.timeOfDay >= 2100;
-        var local = Game1.currentLocation;
+        if (!Context.IsWorldReady || locked || Game1.eventUp || !Game1.shouldTimePass()) return;
+        if (!Context.IsMainPlayer)
+        {
+            pulse++;
+            resource=danger=null;
+            foreach (var pet in state.Animals.Where(a=>a.Owner==LocalOwner && a.Following && a.Map==Here))
+                Detect(pet,Game1.currentLocation);
+            return;
+        }
+        if (!Context.CanPlayerMove && !Context.IsMultiplayer) return;
+        bool night=Game1.timeOfDay>=2100;
+        var online=Game1.getOnlineFarmers().Where(p=>p.currentLocation!=null).ToArray();
+        if (online.Length==0) return;
         ClockSkills();
-        bool full = pulse%10==0 || state.Quarry!=null;
+        bool full=pulse%10==0 || state.Quarry!=null;
         int badges=state.Badges.Count;
         var changes=new Movement();
-        if (Species.Encounter(Here,Game1.timeOfDay) is Species kind && state.CanDiscover(Today, kind))
+        var discoveries=new List<(long Player,int Id)>();
+        foreach (var who in online)
         {
+            var local=who.currentLocation;
+            var here=local.NameOrUniqueName;
+            var player=At(who);
+            if (Species.Encounter(here,Game1.timeOfDay) is not Species kind || !state.CanDiscover(Today,kind)) continue;
             var candidates = kind == Species.Tiger
                 ? from y in Enumerable.Range(17, 10)
                   from x in Enumerable.Range(33, 14)
                   select new Tile(x, y)
-                : Nearby(Player, 9).Where(t => t.Distance(Player) >= 4);
+                : Nearby(player, 9).Where(t => t.Distance(player) >= 4);
             foreach (var spot in candidates)
             {
-                if (state.Animals.Any(b=>b.Map==Here && b.Position==spot) || !Clear(local,spot) || spot.Neighbors().Count(t => Clear(local,t)) < 3) continue;
-                selected = state.Discover(Today,spot,kind)!.Id;
+                if (state.Animals.Any(b=>b.Map==here && b.Position==spot) || !Clear(local,spot) || spot.Neighbors().Count(t => Clear(local,t)) < 3) continue;
+                var found=state.Discover(Today,spot,kind)!;
+                if (who==Game1.player) { selected=found.Id; Say("found"); }
+                else
+                {
+                    focus[who.UniqueMultiplayerID]=found.Id;
+                    discoveries.Add((who.UniqueMultiplayerID,found.Id));
+                }
                 full=true;
-                Say("found");
                 break;
             }
         }
         if (state.Animals.Count == 0) return;
-        if (Here != "Forest" || night) state.EndHunt();
-        var claimedOre = new HashSet<Tile>();
+        if (night) state.EndHunt();
+        var oreByMap=new Dictionary<GameLocation,HashSet<Tile>>();
         var claimedFoes = new HashSet<Monster>();
         var occupied=state.Animals.Where(t=>!t.Waiting).GroupBy(t=>(t.Map,t.Position))
             .ToDictionary(g=>g.Key,g=>g.Count());
         var tiles=new Dictionary<(GameLocation,Tile),bool>();
         foreach (var a in state.Animals)
         {
-            if (a.Map!=Here && !a.Following && !night && (pulse+a.Id)%5!=0) continue;
+            bool Luring(Farmer p) => p.ActiveObject?.Category==StardewValley.Object.FishCategory &&
+                (p==Game1.player ? Current==a : focus.GetValueOrDefault(p.UniqueMultiplayerID)==a.Id);
+            var who=a.Following ? online.FirstOrDefault(p=>OwnerOf(p)==a.Owner) :
+                online.Where(p=>p.currentLocation.NameOrUniqueName==a.Map)
+                    .OrderByDescending(p=>Luring(p) && At(p).Distance(a.Position)<=8)
+                    .ThenBy(p=>At(p).Distance(a.Position)).FirstOrDefault();
+            if (who==null && a.Following)
+            {
+                if (state.Hunter==a.Id) state.EndHunt();
+                a.Recall();
+                full=true;
+                continue;
+            }
+            if (who==null && !night && (pulse+a.Id)%5!=0) continue;
+            who ??=Game1.player;
+            var local=who.currentLocation;
+            var hereName=local.NameOrUniqueName;
+            var player=At(who);
+            if (state.Hunter==a.Id && hereName!="Forest") state.EndHunt();
             if (night && !a.Following && a.Action == Activity.Sleep && a.Position==a.Anchor) continue;
             var from = a.Position;
             var previous = a.Map;
@@ -95,34 +134,35 @@ public sealed partial class ModEntry
             bool active=a.Playing!=null || a.Following;
             if (a.Cooldown > 0) a.Cooldown--;
             a.OreMark = null;
-            if (a.PrepareTravel(Here,Dungeon(local),night,Player))
+            if (a.PrepareTravel(hereName,Dungeon(local),night,player))
             {
-                Regroup(a);
+                Regroup(a,who);
                 if (a.Waiting) { changes.Changed.Add(a); continue; }
             }
             if (!a.Following && state.Hunter == a.Id) state.EndHunt();
-            var map = a.Map == Here ? local : Game1.getLocationFromName(a.Map);
+            var map = a.Map == hereName ? local : Game1.getLocationFromName(a.Map);
             if (map == null) { a.Recall(); full=true; continue; }
             bool here = map == local;
             bool Free(Tile t)
             {
-                if (here && t==Player || occupied.GetValueOrDefault((a.Map,t))>0) return false;
+                if (here && t==player || occupied.GetValueOrDefault((a.Map,t))>0) return false;
                 if (!tiles.TryGetValue((map,t),out bool open)) tiles[(map,t)]=open=Walkable(map,t);
                 return open;
             }
+            if (!oreByMap.TryGetValue(map,out var claimedOre)) oreByMap[map]=claimedOre=new();
             if (here && a.Following) Explore(a,map);
 
-            if (!here || !Work(a, map, Free, claimedOre, claimedFoes))
+            if (!here || !Work(a, who, map, Free, claimedOre, claimedFoes))
             {
                 var friend = !night && a.Settled && !a.Following
                     ? state.Animals.Where(b => b != a && b.SpeciesId == a.SpeciesId && b.Map == a.Map && !b.Following)
                         .MinBy(b => b.Position.Distance(a.Position)) : null;
-                if (night || !a.HomeLife(here ? Player : null,Game1.player.UniqueMultiplayerID,friend,Free,random))
-                    a.Think(a.Kind(), here ? Player : null, here && Fish && Current == a, night && !a.Following,
+                if (night || !a.HomeLife(here ? player : null,who.UniqueMultiplayerID,friend,Free,random))
+                    a.Think(a.Kind(), here ? player : null, here && Luring(who), night && !a.Following,
                         Free, random, friend?.Position);
                 // Two walking steps per second keep a follower closer to the running farmer.
-                if (a.Action == Activity.Follow && a.Position.Distance(Player) >= 3)
-                    a.Think(a.Kind(), Player, false, false, Free, random);
+                if (a.Action == Activity.Follow && a.Position.Distance(player) >= 3)
+                    a.Think(a.Kind(), player, false, false, Free, random);
             }
             if (a.OreMark != null && a.Action == Activity.Rest) a.Action = Activity.Scout;
             occupied[(a.Map,a.Position)]=occupied.GetValueOrDefault((a.Map,a.Position))+1;
@@ -130,11 +170,13 @@ public sealed partial class ModEntry
             if (active || snapshot!=(a.Position,a.Action,a.Map,a.Waiting,a.Cooldown,a.Energy,a.Gesture,a.OreMark,a.ChaseTime,a.LastFind))
                 changes.Changed.Add(a);
         }
-        if (pulse%10==0 && Here=="Farm") Survey();
-        if (state.StarEvent(Here,Game1.timeOfDay,Player) is Animal star)
+        if (pulse%10==0 && online.Any(p=>p.currentLocation.NameOrUniqueName=="Farm")) Survey();
+        foreach (var who in online)
+        if (state.StarEvent(who.currentLocation.NameOrUniqueName,Game1.timeOfDay,At(who),OwnerOf(who)) is Animal star)
         {
             full=true;
-            Notify(star,"starlight");
+            if (who==Game1.player) Notify(star,"starlight");
+            else SendTo(who.UniqueMultiplayerID,"notice-v7","starlight");
             effects[star.Id]=("starlight",Now+2800);
         }
         state.UpdateJournal();
@@ -142,33 +184,40 @@ public sealed partial class ModEntry
         else if (Context.IsMultiplayer && changes.Changed.Count>0)
         {
             changes.Revision=++state.Revision;
-            Helper.Multiplayer.SendMessage(changes,"movement-v6",new[] { ModManifest.UniqueID });
+            Helper.Multiplayer.SendMessage(changes,"movement-v7",new[] { ModManifest.UniqueID });
         }
+        foreach (var d in discoveries) SendTo(d.Player,"found-v7",d.Id);
     }
 
-    private bool Work(Animal a, GameLocation map, Func<Tile,bool> free,
+    private bool Work(Animal a, Farmer who, GameLocation map, Func<Tile,bool> free,
         HashSet<Tile> claimedOre, HashSet<Monster> claimedFoes)
     {
+        var player=At(who);
+        void Report(string key)
+        {
+            if (who==Game1.player) Notify(a,key);
+            else SendTo(who.UniqueMultiplayerID,"notice-v7",key);
+        }
         if (a.Playing.HasValue)
         {
-            var result = a.PlayStep(Player,free);
+            var result = a.PlayStep(player,free);
             if (result is PlayResult.Returned or PlayResult.Bonus or PlayResult.Practice or PlayResult.Expired)
-                Game1.addHUDMessage(new HUDMessage(NameOf(a) + "  " + Tr("play." + result),HUDMessage.newQuest_type));
+                Report("play."+result);
             return true;
         }
         if (Dungeon(map) && a.ReadyFor(MineRole.Scout))
         {
             string? ObjectAt(Tile t) => map.objects.TryGetValue(new Vector2(t.X,t.Y),out var obj) &&
                 obj.IsBreakableStone() ? obj.QualifiedItemId : null;
-            a.OreMark = Expedition.NearestOre(Player,6+a.Bond/4,t => Walkable(map,t),ObjectAt,claimedOre);
+            a.OreMark = Expedition.NearestOre(player,6+a.Bond/4,t => Walkable(map,t),ObjectAt,claimedOre);
             if (a.OreMark is Tile mark) claimedOre.Add(mark);
             // A scout keeps following while pointing out ore.
             return false;
         }
         if (!a.CanWork) return false;
-        if (state.Hunter == a.Id && state.Quarry is Tile prey && Here == "Forest")
+        if (state.Hunter == a.Id && state.Quarry is Tile prey && map.NameOrUniqueName == "Forest")
         {
-            if (--state.HuntTime <= 0) { state.EndHunt(); Say("escape"); return false; }
+            if (--state.HuntTime <= 0) { state.EndHunt(); Report("escape"); return false; }
             if (state.HuntTime % 3 == 0)
             {
                 var options = prey.Neighbors().Where(free).ToArray();
@@ -177,16 +226,16 @@ public sealed partial class ModEntry
             if (a.Pursue(prey, Activity.Hunt, free) && state.Catch(a))
             {
                 Game1.createItemDebris(ItemRegistry.Create("(O)176"), Center(prey), -1, map);
-                Say("caught");
+                Report("caught");
             }
             return true;
         }
         if (!config.Guard || !Dungeon(map) || !a.ReadyFor(MineRole.Guard)) return false;
         var threats = map.characters.OfType<Monster>().Where(m => (m is GreenSlime or Bat) && m.Health > 0);
-        var foe = Expedition.Threat(a,Player,threats,At,claimedFoes);
+        var foe = Expedition.Threat(a,player,threats,At,claimedFoes);
         if (foe == null) return false;
         if (a.Pursue(At(foe), Activity.Guard, free))
-            StrikeTarget(a,foe,map);
+            StrikeTarget(a,foe,map,who);
         return true;
     }
 }

@@ -169,7 +169,7 @@ Test("Refuses incompatible versions and duplicate identifiers", a =>
     var r=PairOfAdults();
     r.Schema=99;
     Check(!r.Valid());
-    r.Schema=6;
+    r.Schema=7;
     r.Animals[1].Id=1;
     Check(!r.Valid());
 });
@@ -561,7 +561,7 @@ Test("Upgrade RC2 records and reject unknown schemas", _ =>
     old.Quarry=near;
     old.HuntDay=20;
     var r=Reserve.FromV3(old);
-    Check(r.Schema==6 && r.Animals[0].Map=="Forest" && r.Animals[0].SpeciesId=="lion");
+    Check(r.Schema==7 && r.Animals[0].Map=="Forest" && r.Animals[0].SpeciesId=="lion");
     Check(r.Valid() && r.Quarry==null && r.HuntDay==20);
     try { Reserve.FromV3(r); Check(false); } catch(InvalidDataException) {}
 });
@@ -689,7 +689,7 @@ Test("RC3 migration and dungeon snapshot retain all team members and roles", _ =
     var old=Team();
     old.Schema=4;
     var r=Reserve.FromV4(old);
-    Check(r.Schema==6 && r.Valid() && r.Animals.All(a=>a.Role==MineRole.Guard));
+    Check(r.Schema==7 && r.Valid() && r.Animals.All(a=>a.Role==MineRole.Guard));
     var scout=r.Animals[1];
     scout.SwitchRole();
     scout.Arrive("UndergroundMine5",origin,near);
@@ -708,14 +708,14 @@ Test("RC4 reserve migration retains den, bond, pregnancy and role", a =>
     Check(r.Pair(r.Animals[0])==PairResult.Ready);
     r.Animals[1].Bond=9; r.Animals[1].Role=MineRole.Scout;
     var next=Reserve.FromV5(JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(r))!);
-    Check(next.Schema==6 && next.Valid() && next.Animals[1].Role==MineRole.Scout);
+    Check(next.Schema==7 && next.Valid() && next.Animals[1].Role==MineRole.Scout);
     Check(next.Animals[1].Affection==38 && next.Animals[0].Due==25);
     Check(next.Dawn(25,random)==1 && next.Dawn(25,random)==0);
     Check(next.Badges.Contains(Badge.Family));
 });
-Test("Unsupported schemas cannot be accepted as v5 or saved as v6", a =>
+Test("Unsupported schemas cannot be accepted as v5 or saved as v7", a =>
 {
-    foreach (var schema in new[]{-1,0,1,2,3,4,7,99})
+    foreach (var schema in new[]{-1,0,1,2,3,4,6,8,99})
     {
         var old=Team(); old.Schema=schema;
         try { Reserve.FromV5(old); Check(false); } catch (InvalidDataException) {}
@@ -877,5 +877,75 @@ Test("A two-step turn exposes its reachable waypoint", a =>
     var tiles=new[]{new Tile(4,3),new Tile(4,4)};
     cat.Pursue(new Tile(5,5),Activity.Guard,t=>tiles.Contains(t));
     Check(cat.LastStepFrom==tiles[0] && cat.Position==tiles[1]);
+});
+Test("v6 caretaker has no claim to legacy animals", _ =>
+{
+    var old=Team(); old.Schema=6; old.Animals[0].Keeper=-44;
+    var r=Reserve.FromV6(JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(old))!);
+    Check(r.Valid() && r.Schema==7 && r.Animals.All(a=>a.ManagedBy(0)));
+    Check(r.Animals[0].Keeper==-44 && !r.Animals[0].ManagedBy(-44));
+});
+Test("Malformed or newer records cannot replace the v7 reserve", _ =>
+{
+    foreach (var schema in new[]{5,6,7,8,99})
+    {
+        var r=Team(); r.Schema=schema; r.Animals[0].Owner=44;
+        try { Reserve.FromV6(r); Check(false); } catch(InvalidDataException) {}
+        Check(r.Schema==schema);
+    }
+});
+Test("Offers require a settled idle companion and explicit owner consent", a =>
+{
+    Check(!a.Offer(0,true) && !a.Adopt(33));
+    var r=PairOfAdults(); a=r.Animals[0];
+    Check(!a.Offer(33,true) && a.Offer(0,true) && !a.Adopt(0));
+    Check(r.Toggle(a,"Farm",false)==TeamResult.Ineligible && r.Pair(a)!=PairResult.Ready);
+    Check(!a.Offer(33,false) && a.Offer(0,false) && !a.Adopt(33));
+    Check(a.Offer(0,true) && a.Adopt(-77) && !a.Adopt(12));
+    Check(a.ManagedBy(-77) && !a.ManagedBy(0) && r.Valid());
+});
+Test("Offering never reassigns an active team or expecting mother", _ =>
+{
+    var r=PairOfAdults();var a=r.Animals[0];
+    Check(r.Toggle(a,"Farm",false)==TeamResult.Joined && !a.Offer(0,true));
+    r.RecallTeam(0); Check(r.Pair(a)==PairResult.Ready && !a.Offer(0,true));
+});
+Test("Guest pairing protects other farmers and cub inherits ownership", _ =>
+{
+    var r=PairOfAdults(); r.Animals[0].Owner=44;
+    Check(r.Pair(r.Animals[0])==PairResult.NoMate);
+    r.Animals[1].Owner=44;
+    Check(r.Pair(r.Animals[0])==PairResult.Ready && r.Dawn(25,random)==1);
+    Check(r.Animals.Last().ManagedBy(44) && r.Valid());
+});
+Test("Three team slots and toys per farmer, disconnect recalls only one team", _ =>
+{
+    var r=new Reserve();
+    foreach (var owner in new long[]{0,-77})
+    for (int i=0;i<4;i++)
+    {
+        var a=new Animal{Owner=owner,Id=r.Animals.Count+1,Settled=true,Trust=100,Day=5,Position=origin,Anchor=origin};
+        r.Animals.Add(a);
+        Check(r.Toggle(a,"Farm",false,owner)==(i<3 ? TeamResult.Joined : TeamResult.Full));
+    }
+    Check(r.Valid() && r.TossToys("Farm",origin,_=>true,0) && r.TossToys("Farm",far,_=>true,-77));
+    Check(r.Valid() && r.Toggle(r.Animals[0],"Farm",false,-77)==TeamResult.Ineligible);
+    var copy=JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(r))!;
+    Check(copy.Valid() && copy.Animals.Count(a=>a.Following)==6);
+    copy.RecallTeam(-77);
+    Check(copy.Valid() && copy.Animals.Count(a=>a.Playing.HasValue)==3 && copy.Animals.All(a=>a.Owner==0 || !a.Following));
+});
+Test("Guest cannot trigger the host companion's star", _ =>
+{
+    var r=PairOfAdults(); var a=r.Animals[0]; a.Owner=123;
+    Check(r.Toggle(a,"Farm",false,123)==TeamResult.Joined);
+    a.Travel="Forest"; a.Bond=5;a.Affection=65;
+    Check(r.StarEvent("Forest",2000,a.Position)==null);
+    Check(r.StarEvent("Forest",2000,a.Position,123)==a);
+});
+Test("An offered or owned wild animal is invalid", a =>
+{
+    var r=new Reserve();a.Id=1;r.Animals.Add(a);
+    a.Owner=23;Check(!r.Valid());a.Owner=0;a.Offered=true;Check(!r.Valid());
 });
 Console.WriteLine($"{passes} scenarios passed.");

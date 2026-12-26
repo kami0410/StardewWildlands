@@ -8,7 +8,8 @@ namespace StardewWildlands;
 
 public sealed partial class ModEntry
 {
-    private int pulse, rallyUntil, lastHit, lastGuard, nextWarning;
+    private int pulse, nextWarning;
+    private readonly Dictionary<long,(int LastGuard,int LastHit,int RallyUntil,string Map)> combos=new();
     private readonly Dictionary<Monster,int> sundered=new();
     private readonly Dictionary<Monster,(float Before,int End)> chilled=new();
     private readonly Dictionary<int,(string Key,double End)> effects=new();
@@ -23,7 +24,8 @@ public sealed partial class ModEntry
         chilled.Clear();
         sundered.Clear();
         effects.Clear();
-        pulse=rallyUntil=lastHit=lastGuard=nextWarning=0;
+        pulse=nextWarning=0;
+        combos.Clear();
         resource=danger=null;
     }
 
@@ -45,15 +47,17 @@ public sealed partial class ModEntry
             sundered.Remove(m);
     }
 
-    private void StrikeTarget(Animal a, Monster foe, GameLocation map)
+    private void StrikeTarget(Animal a, Monster foe, GameLocation map,Farmer who)
     {
+        var (lastGuard,lastHit,rallyUntil,lastMap)=combos.GetValueOrDefault(a.Owner);
+        if (lastMap!=a.Map) lastGuard=rallyUntil=0;
         bool combo=lastGuard!=0 && lastGuard!=a.Id && pulse-lastHit<=2;
         var hit=Skills.Plan(a,combo,pulse<rallyUntil,random.Next(100));
         var point=foe.GetBoundingBox().Center;
         int power=hit.Bonus;
         if (a.SpeciesId=="jaguar" || sundered.ContainsKey(foe))
             power+=Math.Clamp(foe.resilience.Value,0,12)+2;
-        if (!map.damageMonster(new Rectangle(point.X-2,point.Y-2,4,4),5+power,9+power,false,Game1.player) ||
+        if (!map.damageMonster(new Rectangle(point.X-2,point.Y-2,4,4),5+power,9+power,false,who) ||
             !a.Spend()) return;
         lastGuard=a.Id;
         lastHit=pulse;
@@ -66,6 +70,7 @@ public sealed partial class ModEntry
                     m.stunTime.Value=Math.Max(m.stunTime.Value,hit.StunMs);
         }
         if (a.SpeciesId=="lion") rallyUntil=pulse+5;
+        combos[a.Owner]=(lastGuard,lastHit,rallyUntil,a.Map);
         if (a.SpeciesId=="jaguar") sundered[foe]=pulse+5;
         if (a.SpeciesId=="snow")
         {
@@ -74,12 +79,12 @@ public sealed partial class ModEntry
                 chilled[foe]=(foe.addedSpeed,pulse+3);
                 foe.addedSpeed-=1;
             }
-            foreach (var ally in state.Animals.Where(t=>t.Following && t.Map==Here && !t.Waiting))
+            foreach (var ally in state.Animals.Where(t=>t.Following && t.Owner==a.Owner && t.Map==a.Map && !t.Waiting))
                 ally.Energy=Math.Min(100,ally.Energy+hit.Restore);
         }
     }
 
-    private void Explore(Animal a,GameLocation map)
+    private void Detect(Animal a,GameLocation map)
     {
         if (!Skills.CanExplore(a)) return;
         if (a.SpeciesId=="cougar" || a.SpeciesId=="fox")
@@ -100,12 +105,18 @@ public sealed partial class ModEntry
                      a.SpeciesId=="cougar" && Expedition.OrePriority(obj.QualifiedItemId)>0))
                     .Select(t=>(Tile?)t).FirstOrDefault();
         }
+    }
+
+    private void Explore(Animal a,GameLocation map)
+    {
+        if (!Skills.CanExplore(a)) return;
+        if (a.Owner==LocalOwner) Detect(a,map);
         if (a.SpeciesId=="jaguar" && a.LastFind!=Today && map.IsOutdoors &&
             Nearby(a.Position,2).Any(t=>map.isTileOnMap(t.X,t.Y) && map.isWaterTile(t.X,t.Y)))
         {
             a.LastFind=Today;
             Game1.createItemDebris(ItemRegistry.Create("(O)372"),Center(a.Position),-1,map);
-            Notify(a,"shore");
+            if (a.Owner==0) Notify(a,"shore"); else SendTo(a.Owner,"notice-v7","shore");
         }
         // Single player only: let the native collect method own all inventory and pickup effects.
         if (a.SpeciesId!="cheetah" || !config.AutoPickup || Context.IsMultiplayer) return;

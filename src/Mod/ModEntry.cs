@@ -8,7 +8,7 @@ namespace StardewWildlands;
 
 public sealed partial class ModEntry : Mod
 {
-    private const string Key = "reserve-v6";
+    private const string Key = "reserve-v7";
     private const string Texture = "Mods/Wildlands.Wildlife/Cats";
     private readonly Random random = new();
     private Reserve state = new();
@@ -36,6 +36,7 @@ public sealed partial class ModEntry : Mod
             state = new();
             motion.Clear();
             ResetField();
+            ClearPeers();
             selected = 0;
             locked = false;
         };
@@ -84,11 +85,22 @@ public sealed partial class ModEntry : Mod
         events.Display.RenderedHud += DrawPaw;
         events.Multiplayer.ModMessageReceived += Receive;
         events.Multiplayer.PeerConnected += (_, _) => Sync();
+        events.Multiplayer.PeerDisconnected += (_, e) =>
+        {
+            long id=e.Peer.PlayerID;
+            requests.Remove(id);
+            focus.Remove(id);
+            if (!Context.IsMainPlayer || locked || id==0) return;
+            state.RecallTeam(id);
+            Sync();
+        };
+        events.GameLoop.UpdateTicked += (_, _) => CheckPending();
     }
 
     private Reserve ReadReserve()
     {
         if (Helper.Data.ReadSaveData<Reserve>(Key) is Reserve latest) return latest;
+        if (Helper.Data.ReadSaveData<Reserve>("reserve-v6") is Reserve v6) return Reserve.FromV6(v6);
         if (Helper.Data.ReadSaveData<Reserve>("reserve-v5") is Reserve v5) return Reserve.FromV5(v5);
         if (Helper.Data.ReadSaveData<Reserve>("reserve-v4") is Reserve v4) return Reserve.FromV4(v4);
         if (Helper.Data.ReadSaveData<Reserve>("reserve-v3") is Reserve v3) return Reserve.FromV3(v3);
@@ -96,7 +108,7 @@ public sealed partial class ModEntry : Mod
         return Reserve.Migrate(Helper.Data.ReadSaveData<Animal>("tiger-v1"));
     }
 
-    private void RequestState() => Helper.Multiplayer.SendMessage(6,"hello-v6",
+    private void RequestState() => Helper.Multiplayer.SendMessage(7,"hello-v7",
         new[] { ModManifest.UniqueID }, new[] { Game1.MasterPlayer.UniqueMultiplayerID });
 
     private void Sync()
@@ -111,22 +123,15 @@ public sealed partial class ModEntry : Mod
         if (!Context.IsWorldReady || locked || e.FromModID != ModManifest.UniqueID) return;
         if (Context.IsMainPlayer)
         {
-            if (e.Type == "hello-v6") { Sync(); return; }
-            if (e.Type != "pet" || Game1.eventUp || !Game1.shouldTimePass()) return;
-            var visitor = Game1.getOnlineFarmers().FirstOrDefault(f => f.UniqueMultiplayerID == e.FromPlayerID);
-            var request = e.ReadAs<PetRequest>();
-            var a = state.Animals.Find(t => t.Id == request.Id);
-            if (visitor != null && a != null && request.Day == Today &&
-                a.Pet(visitor.currentLocation.NameOrUniqueName, At(visitor), Today))
-            {
-                a.Keeper=visitor.UniqueMultiplayerID;
-                state.UpdateJournal();
-                Sync();
-            }
+            if (e.Type == "hello-v7") { Sync(); return; }
+            ReceiveCommand(e);
             return;
         }
         if (e.FromPlayerID != Game1.MasterPlayer.UniqueMultiplayerID) return;
-        if (e.Type == "movement-v6")
+        if (e.Type=="result-v7") { ReceiveResult(e.ReadAs<Reply>()); return; }
+        if (e.Type=="found-v7") { selected=e.ReadAs<int>(); Say("found"); return; }
+        if (e.Type=="notice-v7") { Say(e.ReadAs<string>()); return; }
+        if (e.Type == "movement-v7")
         {
             var patch=e.ReadAs<Movement>();
             if (patch.Revision<=state.Revision) return;
@@ -162,10 +167,4 @@ public sealed partial class ModEntry : Mod
         Helper.Translation.Get(key, new { species = Current == null ? "" : Tr("species." + Current.SpeciesId),
             area = Current?.Kind().MinimumArea, trust = Current?.Trust, food = Current?.Fullness,
             age = Current?.Age, x = Current?.Position.X, y = Current?.Position.Y }), HUDMessage.newQuest_type));
-}
-
-public sealed class PetRequest
-{
-    public int Id { get; set; }
-    public int Day { get; set; }
 }

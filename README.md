@@ -1,25 +1,35 @@
 # Stardew Wildlands · 星露谷：荒野生灵
 
-**2.0.0-beta.1 · 荒野伙伴**　十种动物、三只混编、八枚勋章。测试版，请备份存档。
+**2.0.0-beta.2 · 荒野伙伴**　十种动物，每人可带三只，支持联机领养。测试版，请备份存档。
 
 ![老虎、花豹、雪豹、狮子、美洲豹、猎豹、美洲狮、灰狼、棕熊与赤狐](docs/cats.png)
 
 ## 安装
 
-本机测试使用 Stardew Valley 1.6.15、SMAPI 4.5.2 和兼容的 Content Patcher 2.x。升级前退出游戏，备份存档和自定义 config.json，移走旧版两个模组目录。把 StardewWildlands-2.0.0-beta.1.zip 解压到 Mods，确认 StardewWildlands 和 [CP] Stardew Wildlands 中各有 manifest.json。所有联机玩家安装同一版本。
+本机测试使用 Stardew Valley 1.6.15、SMAPI 4.5.2 和兼容的 Content Patcher 2.x。升级前退出游戏，备份存档和自定义 config.json，移走旧版两个模组目录。把 StardewWildlands-2.0.0-beta.2.zip 解压到 Mods，确认 StardewWildlands 和 [CP] Stardew Wildlands 中各有 manifest.json。所有联机玩家安装同一版本。
+
+## 和朋友一起玩
+
+所有玩家都用 SMAPI 启动。旧存档给每位新朋友留一间空闲联机小屋。房主从「合作」主持农场，朋友在「合作 → 加入」选择农场或输入邀请码。同一版安装包包含两个目录，两边都要装齐。
+
+- **直接交给朋友**　选一只已安家、未怀孕的伙伴，让它回窝。主人和朋友都到兽窝三格内。主人点「爪印 → 伙伴 → 开放领养」，朋友选中同一只，点「领养 → 入队」。开放期间其他玩家也可领养。领养前主人可取消。改名、亲密、毛色和设施随伙伴保留。旧版驯服的伙伴默认归房主。
+- **朋友自己养**　朋友可以独自出门找动物。信任满的那次投喂决定主人。回农场面朝空地放置兽窝，之后可自行布置、建造、改名、繁育、接物和下矿。配对只选择同一主人名下的动物，幼崽归母兽的主人。
+- **各自组队**　每人最多三只。「小队出游」只列自己的队员。朋友可以单独换图、进矿、切换分工和召回。退出时该玩家的伙伴回窝，用原农场角色重连后再点入队。
+- **一起照料**　所有玩家都能喂鱼和抚摸，每只动物每天各一次。照料不改变已驯服伙伴的归属。图鉴、八枚勋章、动物名额、每日捕猎和一次性星光事件由全农场共享。
+- **等待确认**　投喂和建造消耗操作人的物品。点击后请保持手中物品不动，等同步完成。遇到断线或超时，先核对背包和手册再重试。猎豹自动拾取仅限单人。暂不支持分屏。
 
 ## 第一次出门
 
 - 上午去煤矿森林，点左侧爪印，选择「出没图鉴」。左右箭头或滚轮可翻页。选中一只野生动物后，金色脚印会给出方向和最近留下的足迹。水面和建筑仍需绕行。
 - 三格内手持鱼投喂，每天一次。信任满后回农场，面朝空地点击「兽窝」。近距离抚摸或喂食会留下照顾者的气味。
-- 「成长手记」显示当前伙伴的情绪、亲密、专长和栖息地。每次有效投喂、抚摸、当日首次接物分别增加 4、6、5 点亲密。24 点起，伙伴有时会主动靠近它记住的主机。60 点起，饱食且精力充沛时会显示依恋。
+- 「成长手记」显示当前伙伴的情绪、亲密、专长和栖息地。每次有效投喂、抚摸、当日首次接物分别增加 4、6、5 点亲密。24 点起，伙伴有时会主动靠近它记住的照顾者。60 点起，饱食且精力充沛时会显示依恋。
 - 在窝边让伙伴回窝。手持 **30 木材**点击林间小屋，再手持 **5 硬木**或 **20 石头**建攀爬架或戏水池。小屋使隔夜饥饿减少至多 5 点。每只动物当天首次使用攀爬架或水池时恢复 8 点体力和 2 点亲密。围场内三项齐全，每晚额外恢复 10 体力。设施随窝迁移，独立绘制，无碰撞和可进入室内空间。
 - 低于 35 饱食的成年动物在家会尝试抓田鼠，每天最多成功一次，增加 18 饱食。低体力时会打盹。还可观察伙伴互相靠近、打滚、舔毛或向你撒娇。长大当天会有提示。
 - 成长手记记录初遇、新生、乐园、四色、老练、知己、星辉和博物。新生幼崽有 1/64 概率出现星纹，任一亲本有星纹时为 1/8。星纹独立于四色遗传，攻击加 2。晚上七点至九点前带亲密至少 60、默契至少 4 的无星纹伙伴走进煤矿森林，靠近到三格内可触发一次星光事件，全档一次。
 
 ## 出没图鉴
 
-点击屏幕左侧的 **爪印 → 出没图鉴**，高亮当前地点、时间对应的物种。时间限制只影响新个体的发现。老虎从玛妮牧场附近寻找空地，其他动物在主机周围四至九格可放置区域尝试出现。野外地图和数值为游戏设计。
+点击屏幕左侧的 **爪印 → 出没图鉴**，高亮当前地点、时间对应的物种。时间限制只影响新个体的发现。老虎从玛妮牧场附近寻找空地，其他动物在到场玩家周围四至九格可放置区域尝试出现。野外地图和数值为游戏设计。
 
 |物种|出没地图|时段|驯化投喂次数|成年天数|繁育空地|产期|特点|
 |---|---|---|---:|---:|---:|---:|---|
@@ -64,11 +74,11 @@
 
 先在农场让伙伴入队，点 **爪印 → 小队出游**，点击每只伙伴卡片的绿色按钮轮换分工。可以在矿层中途调整。推荐带一只护卫和一只寻矿伙伴，第三只按需要选择。手册会显示饱食、体力和当前状态。
 
-- **护卫**。优先拦截靠近主机的史莱姆、蝙蝠。每轮各自选择不同目标。只有成年、饱食至少 20 且体力足够的伙伴能攻击。成功后冷却三次模拟更新。配置 Guard 为 false 可关闭主动攻击。
+- **护卫**。优先拦截靠近带队玩家的史莱姆、蝙蝠。每轮各自选择不同目标。只有成年、饱食至少 20 且体力足够的伙伴能攻击。成功后冷却三次模拟更新。配置 Guard 为 false 可关闭主动攻击。
 - **寻矿**。成年、饱食至少 20、体力至少 5 时，标记一处附近可以走到的原版矿石。蓝色宝石标记随矿石被开采而消失。搜索沿可通行格展开，基础六步，默契每四点增加一步，最多九步。优先级为铱、金、铁、铜，同级优先最近的。多名寻矿伙伴分头标记。仍需玩家用镐开采。
 - **跟随**。待在身边，不攻击、不寻矿。幼崽或状态不足的伙伴也只随行。
 
-支持普通矿井、骷髅洞穴和火山地牢。进入矿区后，原来的玩具按钮变为 **在我身边集合**。楼梯口没有安全落点时，伙伴暂时等待，走开几步即可重试。晚上九点后，已在矿区的队员继续同行，离开矿区后自动回窝。也可随时整队回窝。队伍跟随联机主机，客机可以观察。
+支持普通矿井、骷髅洞穴和火山地牢。进入矿区后，原来的玩具按钮变为 **在我身边集合**。楼梯口没有安全落点时，伙伴暂时等待，走开几步即可重试。晚上九点后，已在矿区的队员继续同行，离开矿区后自动回窝。也可随时整队回窝。每队跟随自己的主人，房主可以留在农场。
 
 ## 专长与连携
 
@@ -86,13 +96,13 @@
 
 ## 已知限制
 
-联机以主机为准。客机可查看手册、图鉴和抚摸，背包操作、迁窝和配对由主机负责。不支持分屏。窝和设施为独立绘制的非阻挡物，原版围栏参与地图可通行性判断。遮挡、改图出生点、矿井换层、多人同步和高密度养殖性能需要实测。随行距离过远会传送到身边。GuideScale 控制手册最大缩放，默认 1.75。Tracks 控制野生足迹。首次升级读取 v5 至 v1 的旧记录，保存时另写 v6。v5 的初始亲密为信任的五分之一向下取整加双倍默契。降级时恢复原始备份。
+世界状态由房主保存。不支持分屏。窝和设施为独立绘制的非阻挡物，原版围栏参与地图可通行性判断。遮挡、改图出生点、矿井换层、多人同步和高密度养殖性能需要实测。随行距离过远会传送到身边。GuideScale 控制手册最大缩放，默认 1.75。Tracks 控制野生足迹。首次升级读取 v6 至 v1 的旧记录，保存时另写 v7。v5 的初始亲密为信任的五分之一向下取整加双倍默契。降级时恢复原始备份。
 
 ## English quick start
 
-Back up your save. Install both folders on every client with SMAPI 4.4.0 and compatible Content Patcher 2.x for Stardew Valley 1.6.15. Beta build. Install the same version on every peer. Upgrade writes a separate v6 record. Restore a backup before downgrading. Click the paw for companions, the two-page guide, outings and the journal. Grey wolves visit the railroad from 4 pm, brown bears the mountain from noon and red foxes the bus stop from 5 pm until 9 pm. Build a lodge with 30 wood, a tower with 5 hardwood and a pool with 20 stone near a recalled companion. No keyboard shortcuts are required. Right-click an animal or den on clear ground within two tiles. To use only the paw, set DirectInteraction to false. PawX and PawY adjust its position.
+Back up your save. Install both folders on every client with SMAPI 4.4.0 and compatible Content Patcher 2.x for Stardew Valley 1.6.15. Beta build. Install the same version on every peer. Upgrade writes a separate v7 record. Restore a backup before downgrading. Click the paw for companions, the two-page guide, outings and the journal. Grey wolves visit the railroad from 4 pm, brown bears the mountain from noon and red foxes the bus stop from 5 pm until 9 pm. Build a lodge with 30 wood, a tower with 5 hardwood and a pool with 20 stone near a recalled companion. No keyboard shortcuts are required. Right-click an animal or den on clear ground within two tiles. To use only the paw, set DirectInteraction to false. PawX and PawY adjust its position.
 
-Select a wild animal and hold a fish to attract it. Choose Feed within three tiles once daily. At full trust face clear farm ground and choose Den. Farmhands can pet a tame companion. Use Furnish near the den with wood and fiber in turn. Keep at least 20 connected clear tiles in each 5×5 area to accommodate any species. Pair unrelated adults of the same species at home within twelve tiles, with at least 60 fullness. Each species has eight slots including unborn cubs.
+Select a wild animal and hold a fish to attract it. Choose Feed within three tiles once daily. At full trust face clear farm ground and choose Den. Farmhands can tame, house, name, breed and lead their own companions. The final feeding determines ownership. To transfer a settled companion, recall it and select Offer near the den. Another farmer can use Adopt there. Each farmer has three independent travel slots. Everyone can feed and pet. Older saves assign tame animals to the host. Use Furnish near the den with wood and fiber in turn. Keep at least 20 connected clear tiles in each 5×5 area to accommodate any species. Pair unrelated adults of the same species at home within twelve tiles, with at least 60 fullness. Each species has eight slots including unborn cubs.
 
 Select Join for up to three companions. On open ground outdoors, use Play together to throw three different toys for a full team. Each companion's first return of the day restores ten energy and earns one bond point, or two at the daily destination. Every four points reduces hunting and guarding costs by one. Hunt designates a single adult to chase a quail in Cindersap Forest. Click the green mine role on each team card to cycle Guard, Scout and Follow. Adults can defend against slimes and bats or mark nearby ore for your pickaxe. Cubs only follow. Set Guard to false to disable combat. Use Regroup here if the team gets separated on a floor. Companions remain in the mines, Skull Cavern and Volcano Dungeon after 9 PM until you leave.
 

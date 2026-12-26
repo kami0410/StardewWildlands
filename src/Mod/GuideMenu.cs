@@ -36,7 +36,7 @@ public sealed partial class ModEntry
 
         private void Select(Animal a)
         {
-            mod.selected = a.Id;
+            mod.SelectTarget(a.Id);
             page = Animals.IndexOf(a) / Rows;
             tab = 0;
         }
@@ -56,10 +56,7 @@ public sealed partial class ModEntry
 
         private void ChangeRole(Animal a)
         {
-            if (!Context.IsMainPlayer || !a.Following || !Animals.Contains(a)) return;
-            a.SwitchRole();
-            if (!mod.config.Guard && a.Role == MineRole.Guard) a.SwitchRole();
-            mod.Sync();
+            if (a.Following && a.ManagedBy(LocalOwner)) mod.Execute(Command.Role,a.Id);
         }
 
         private string Duty(Animal a)
@@ -154,7 +151,7 @@ public sealed partial class ModEntry
             Fill(4,4,848,592,new Color(185,104,51));
             Fill(10,10,836,580,Cream);
             Fill(10,10,836,72,Forest);
-            b.Draw(sheet,Box(22,21,48,48),new Rectangle(7*40+11,60*32+10,18,18),Color.White);
+            b.Draw(sheet,Box(22,21,48,48),PawIcon,Color.White);
             Label(T("guide"),76,30,132,Cream);
             string[] tabs = { "roster", "atlasTab", "outing", "journal" };
             for (int i=0; i<tabs.Length; i++)
@@ -187,7 +184,7 @@ public sealed partial class ModEntry
             }
             else if (tab == 2)
             {
-                var team = Animals.Where(a => a.Following).ToList();
+                var team = Animals.Where(a => a.Following && a.Owner==LocalOwner).ToList();
                 bool mining = OnExpedition;
                 Label(mining ? T("mineTeam") : $"{T("destination")}   {T("map."+Reserve.Outing(Today))}",32,99,780,Forest);
                 for (int i=0;i<Reserve.TeamSize;i++)
@@ -209,14 +206,12 @@ public sealed partial class ModEntry
                     Label(mining ? Duty(member) : $"{T("bond")}  {member.Bond}/12",x+117,209,134,Forest);
                     var role = !mod.config.Guard && member.Role == MineRole.Guard ? MineRole.StayClose : member.Role;
                     var label = $"{T("duty")}  {T("job."+role)}";
-                    if (Context.IsMainPlayer)
-                        Button(x+12,244,236,48,label,()=>ChangeRole(member),true,T("cycleHelp"));
-                    else Label(label,x+12,250,236,Forest,true);
+                    Button(x+12,244,236,48,label,()=>ChangeRole(member),true,T("cycleHelp"));
                     Button(x+12,302,236,52,$"#{member.Id}  {mod.NameOf(member)}",()=>Select(member));
                 }
                 Label(T(mining?"mineHelp":"playHelp"),32,384,792,Ink);
                 Label(T(mining?"oreHelp":"bonusHelp"),32,420,792,Forest);
-                if (team.Count > 0 && Context.IsMainPlayer)
+                if (team.Count > 0)
                 {
                     Button(36,476,385,66,T(mining?"rally":"play"),()=>Run(mining?Command.Rally:Command.Play,team[0].Id),true);
                     Button(436,476,385,66,T("recall"),()=>Run(Command.Recall,team[0].Id));
@@ -240,7 +235,7 @@ public sealed partial class ModEntry
                         var part=(Command)((int)Command.Lodge+i);
                         var text=T("build"+part);
                         b.Draw(sheet,Box(175+216*i,177,58,47),Frame(10+i,60),Color.White);
-                        if (owned[i] || !Context.IsMainPlayer)
+                        if (owned[i] || !buddy.ManagedBy(LocalOwner))
                             Label(owned[i] ? T("done")+text : text,231+216*i,188,145,Forest);
                         else Button(230+216*i,179,147,48,text,()=>Run(part,buddy.Id),false,T("cost"+part));
                     }
@@ -270,13 +265,13 @@ public sealed partial class ModEntry
                     b.Draw(sheet,Box(28,y+3,72,57),Frame(0,Row(member)),Color.White);
                     var color = current && !Box(24,y,266,64).Contains(mouse) ? Cream : Ink;
                     Label($"#{member.Id}  {mod.NameOf(member)}",106,y+2,170,color);
-                    Label(T(member.Following ? "inTeam" : "species."+member.SpeciesId),106,y+30,170,color);
+                    Label(T(member.Offered ? "available" : member.ManagedBy(LocalOwner) ? (member.Following ? "inTeam" : "minePet") : "species."+member.SpeciesId),106,y+30,170,color);
                 }
                 Button(24,520,66,48,"<",()=>ChangePage(-1));
                 Label($"{page+1} / {(Animals.Count+Rows-1)/Rows}",95,530,126,Ink,true);
                 Button(224,520,66,48,">",()=>ChangePage(1));
                 Fill(306,99,2,466,Paper);
-                b.Draw(sheet,Box(318,126,152,122),Frame(0,Row(a)),Color.White);
+                b.Draw(sheet,Box(331,a.CanOffer() ? 173 : 135,a.CanOffer() ? 108 : 134,a.CanOffer() ? 72 : 105),Frame(0,Row(a)),Color.White);
                 Label($"{mod.NameOf(a)}   {T("species."+a.SpeciesId)}   {T(a.Female?"female":"male")}   {a.Age} {T("days")}",326,94,485,Ink);
                 Meter("trust",a.Trust,135,new Color(209,90,68));
                 Meter("full",a.Fullness,170,new Color(217,137,29));
@@ -289,9 +284,9 @@ public sealed partial class ModEntry
                 void Do(Command c,int col,int row,string label,string help) =>
                     Button(326+126*col,384+64*row,119,56,T(label),()=>Run(c,a.Id),c==Command.Follow && a.Following,T(help));
                 Do(Command.Pet,0,0,"petKey","noPet");
-                if (Context.IsMainPlayer)
+                Do(Command.Feed,1,0,"feedKey","meal");
+                if (!a.Tame || a.ManagedBy(LocalOwner))
                 {
-                    Do(Command.Feed,1,0,"feedKey","meal");
                     Do(Command.Follow,2,0,a.Following?"leave":"join","teamHelp");
                     Do(Command.Name,3,0,"rename","nameError");
                     Do(Command.Home,0,1,a.Settled?"move":"den","homeHelp");
@@ -300,7 +295,15 @@ public sealed partial class ModEntry
                     Do(Command.Hunt,3,1,"huntKey","noHunt");
                 }
                 Label(T("mood."+a.Feeling())+"   "+T("love")+" "+a.Affection+"   "+T("skill."+a.SpeciesId)+(a.Star ? "   "+T("star") : ""),326,514,495,Forest);
-                Label(hint ?? T(Context.IsMainPlayer?"rosterHelp":"host"),326,549,496,Ink);
+                if (a.CanOffer() && (a.ManagedBy(LocalOwner) || a.Offered))
+                {
+                    var transfer=a.Owner!=LocalOwner ? Command.Adopt : a.Offered ? Command.Cancel : Command.Offer;
+                    Button(323,133,147,40,T("give."+transfer),()=>Run(transfer,a.Id),a.Offered,T("giveHelp"));
+                }
+                var owner=a.Owner==0 ? Game1.MasterPlayer : Game1.getOnlineFarmers().FirstOrDefault(p=>p.UniqueMultiplayerID==a.Owner);
+                string help=!a.Tame ? T("rosterHelp") : a.Offered ? T("offered") :
+                    a.ManagedBy(LocalOwner) ? T("myPet") : T("belongs")+(owner?.Name ?? T("offline"));
+                Label(hint ?? help,326,549,496,Ink);
             }
             else Label(T("search"),30,260,796,Ink,true);
             drawMouse(b);

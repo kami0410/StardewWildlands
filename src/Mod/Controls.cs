@@ -9,7 +9,7 @@ namespace StardewWildlands;
 
 public sealed partial class ModEntry
 {
-    private enum Command { Feed, Pet, Home, Improve, Breed, Follow, Hunt, Play, Recall, Name, Rally, Lodge, Tower, Pool }
+    private enum Command { Feed, Pet, Home, Improve, Breed, Follow, Hunt, Play, Recall, Name, Rally, Lodge, Tower, Pool, Role, Offer, Cancel, Adopt }
 
     private Rectangle Paw => new(Math.Clamp(config.PawX,0,Math.Max(0,Game1.uiViewport.Width-52)),
         Math.Clamp(config.PawY,0,Math.Max(0,Game1.uiViewport.Height-52)),52,52);
@@ -19,6 +19,9 @@ public sealed partial class ModEntry
 
     private void Input(object? sender, ButtonPressedEventArgs e)
     {
+        if (held!=null && pending!=null && Context.IsWorldReady && Game1.activeClickableMenu==null &&
+            (e.Button.IsActionButton() || e.Button.IsUseToolButton() || e.Button is SButton.MouseLeft or SButton.MouseRight))
+        { Helper.Input.Suppress(e.Button); return; }
         if (!HudAvailable() || Helper.Input.IsSuppressed(e.Button)) return;
         if (e.Button == SButton.MouseLeft)
         {
@@ -36,143 +39,153 @@ public sealed partial class ModEntry
             var map = Game1.currentLocation;
             if (target == null || !Clear(map,at) || map.isActionableTile(at.X,at.Y,Game1.player) ||
                 map.isCharacterAtTile(cursor) != null || map.objects.ContainsKey(cursor)) return;
-            selected = target.Id;
+            SelectTarget(target.Id);
         }
         Helper.Input.Suppress(e.Button);
         Game1.activeClickableMenu = new GuideMenu(this);
     }
 
-    private static Tile FacingTile() => Game1.player.FacingDirection switch
+    private static Tile FacingTile(Farmer who)
     {
-        0 => Player with { Y = Player.Y - 1 },
-        1 => Player with { X = Player.X + 1 },
-        2 => Player with { Y = Player.Y + 1 },
-        _ => Player with { X = Player.X - 1 }
-    };
+        var at=At(who);
+        return who.FacingDirection switch
+        {
+            0 => at with { Y = at.Y - 1 },
+            1 => at with { X = at.X + 1 },
+            2 => at with { Y = at.Y + 1 },
+            _ => at with { X = at.X - 1 }
+        };
+    }
+
+    private static long OwnerOf(Farmer who) => who==Game1.MasterPlayer ? 0 : who.UniqueMultiplayerID;
+    private static long LocalOwner => OwnerOf(Game1.player);
 
     private void Execute(Command command, int id)
     {
         if (!Context.IsWorldReady || locked || Game1.eventUp || Game1.player.UsingTool ||
             state.Animals.Find(t => t.Id == id) is not Animal a) return;
         selected = id;
-        if (!Context.IsMainPlayer)
+        if (command==Command.Name)
         {
-            if (command != Command.Pet) { Say("host"); return; }
-            if (a.PetDay == Today || Here != a.Map || Player.Distance(a.Position) > 2 || !a.Tame)
-            { Say("noPet"); return; }
-            Helper.Multiplayer.SendMessage(new PetRequest { Id = a.Id, Day = Today }, "pet",
-                new[] { ModManifest.UniqueID }, new[] { Game1.MasterPlayer.UniqueMultiplayerID });
-            Say("request");
+            if (!a.ManagedBy(LocalOwner)) { Say(a.Tame ? "notYours" : "wild"); return; }
+            Game1.activeClickableMenu = new NamingMenu(name =>
+            {
+                Game1.exitActiveMenu();
+                if (Context.IsWorldReady && !locked && !Game1.eventUp &&
+                    state.Animals.Find(t=>t.Id==id) is Animal current)
+                    Submit(command,current,name);
+            },Tr("rename"),NameOf(a));
             return;
         }
+        Submit(command,a,"");
+    }
 
+    private static void SpendItem(Farmer who, StardewValley.Object item,int count)
+    {
+        if (item.Stack==count) who.removeItemFromInventory(item);
+        else item.Stack-=count;
+    }
+
+    // Only runs on the host. Use the requesting farmer's position, inventory and team.
+    private string Apply(Farmer who,Command command,Animal a,string name,out int cost)
+    {
+        cost=0;
+        var map=who.currentLocation;
+        string here=map.NameOrUniqueName;
+        var player=At(who);
+        long owner=OwnerOf(who);
+        var item=who.ActiveObject;
+        bool mining=Dungeon(map) || Expedition.Entrance(here);
+        if (command is not (Command.Pet or Command.Feed or Command.Adopt) && !a.ManagedBy(owner))
+            return a.Tame ? "notYours" : "wild";
+        if (a.Offered && command is not (Command.Pet or Command.Feed or Command.Cancel or Command.Adopt))
+            return "offered";
         switch (command)
         {
+            case Command.Offer:
+            case Command.Cancel:
+            case Command.Adopt:
+                if (here!="Farm" || !a.Settled || player.Distance(a.Anchor)>3) return "denNear";
+                if (command==Command.Adopt) return a.Adopt(owner) ? "adopted" : "notYours";
+                return a.Offer(owner,command==Command.Offer) ?
+                    (command==Command.Offer ? "offered" : "cancelled") : "sendHome";
             case Command.Lodge:
             case Command.Tower:
             case Command.Pool:
-                if (Here!="Farm" || !a.Settled || Player.Distance(a.Anchor)>3) { Say("denNear"); return; }
-                if (a.Following) { Say("sendHome"); return; }
-                if (state.Animals.Any(t=>t.Settled && t.Anchor==a.Anchor && t.Id<a.Id))
-                { Say("ownDen"); return; }
-                var material=Game1.player.ActiveObject;
+                if (here!="Farm" || !a.Settled || player.Distance(a.Anchor)>3) return "denNear";
+                if (a.Following) return "sendHome";
+                if (state.Animals.Any(t=>t.Settled && t.Anchor==a.Anchor && t.Id<a.Id)) return "ownDen";
                 var part=Enum.Parse<Facility>(command.ToString());
-                if (material==null || !a.Build(part,Player,material.QualifiedItemId,material.Stack))
-                { Say("cost"+part); return; }
-                int amount=Animal.Cost(part).Count;
-                if (material.Stack==amount) Game1.player.removeItemFromInventory(material);
-                else material.Stack-=amount;
-                Say("built");
-                break;
+                if (item==null || !a.Build(part,player,item.QualifiedItemId,item.Stack)) return "cost"+part;
+                cost=Animal.Cost(part).Count;
+                return "built";
             case Command.Name:
-                if (!a.Tame) { Say("wild"); return; }
-                Game1.activeClickableMenu = new NamingMenu(name =>
-                {
-                    Game1.exitActiveMenu();
-                    if (!Context.IsWorldReady || !state.Animals.Contains(a) || !a.Rename(name))
-                    { Say("nameError"); return; }
-                    Sync();
-                },Tr("rename"),NameOf(a));
-                return;
+                return a.Rename(name) ? "renamed" : "nameError";
             case Command.Home:
-                if (!a.Tame) { Say("wild"); return; }
-                if (Here != "Farm") { Say("farmOnly"); return; }
-                if (!state.Place(a,FacingTile(),t => Clear(Game1.currentLocation,t)))
-                { Say("blocked"); return; }
+                if (here!="Farm") return "farmOnly";
+                if (!state.Place(a,FacingTile(who),t=>Clear(map,t))) return "blocked";
                 Survey();
                 motion.Remove(a.Id);
-                Say("home");
-                break;
+                return "home";
             case Command.Improve:
             case Command.Breed:
-                if (Here != "Farm" || !a.Settled || Player.Distance(a.Anchor) > 3) { Say("denNear"); return; }
-                if (command == Command.Improve)
+                if (here!="Farm" || !a.Settled || player.Distance(a.Anchor)>3) return "denNear";
+                if (command==Command.Improve)
                 {
-                    switch (Game1.player.ActiveObject?.QualifiedItemId)
+                    switch (item?.QualifiedItemId)
                     {
-                        case "(O)388" when !a.Post: a.Post = true; break;
-                        case "(O)771" when !a.Bedding: a.Bedding = true; break;
-                        default: Say("materials"); return;
+                        case "(O)388" when !a.Post: a.Post=true; break;
+                        case "(O)771" when !a.Bedding: a.Bedding=true; break;
+                        default: return "materials";
                     }
-                    Game1.player.reduceActiveItemByOne();
-                    Say("improved");
+                    cost=1;
+                    return "improved";
                 }
-                else
-                {
-                    Survey();
-                    var result = state.Pair(a);
-                    Say(result == PairResult.Ready && state.Animals.Any(t => t.Due == Today+a.Kind().Gestation-1 &&
-                        (t.Id == a.Id || t.Mate == a.Id)) ? "sheltered" : result.ToString());
-                }
-                break;
+                Survey();
+                var result=state.Pair(a);
+                return result==PairResult.Ready && state.Animals.Any(t=>t.Due==Today+a.Kind().Gestation-1 &&
+                    (t.Id==a.Id || t.Mate==a.Id)) ? "sheltered" : result.ToString();
             case Command.Follow:
-                Say(state.Toggle(a,Here,Game1.timeOfDay >= 2100) switch
+                return state.Toggle(a,here,Game1.timeOfDay>=2100,owner) switch
                 {
-                    TeamResult.Joined => "follow", TeamResult.Returned => "stay",
-                    TeamResult.Full => "teamFull", _ => "unavailable"
-                });
-                break;
+                    TeamResult.Joined=>"follow", TeamResult.Returned=>"stay",
+                    TeamResult.Full=>"teamFull", _=>"unavailable"
+                };
+            case Command.Role:
+                if (!a.Following) return "unavailable";
+                a.SwitchRole();
+                if (!config.Guard && a.Role==MineRole.Guard) a.SwitchRole();
+                return "job."+a.Role;
             case Command.Rally:
-                if (!OnExpedition) return;
-                foreach (var member in state.Animals.Where(m => m.Following)) Regroup(member);
-                Say("rallyDone");
-                break;
+                if (!mining) return "unavailable";
+                foreach (var member in state.Animals.Where(m=>m.Following && m.Owner==owner)) Regroup(member,who);
+                return "rallyDone";
             case Command.Recall:
-                foreach (var member in state.Animals.Where(m => m.Following)) member.Recall();
-                state.EndHunt();
-                Say("allHome");
-                break;
+                state.RecallTeam(owner);
+                return "allHome";
             case Command.Play:
-                bool ok = !OnExpedition && Game1.timeOfDay < 2100 && Game1.currentLocation.IsOutdoors &&
-                    state.TossToys(Here, Player, t => Clear(Game1.currentLocation,t));
-                Say(ok ? "toss" : "noToss");
-                break;
+                return !mining && Game1.timeOfDay<2100 && map.IsOutdoors &&
+                    state.TossToys(here,player,t=>Clear(map,t),owner) ? "toss" : "noToss";
             case Command.Pet:
-                if (a.Pet(Here, Player, Today))
-                {
-                    a.Keeper=Game1.player.UniqueMultiplayerID;
-                    Say("pet");
-                }
-                else Say("noPet");
-                break;
+                if (!a.Pet(here,player,Today)) return "noPet";
+                a.Keeper=who.UniqueMultiplayerID;
+                return "pet";
             case Command.Hunt:
-                Tile? site = Nearby(Player, 7).Where(t => t.Distance(Player) >= 4 && Clear(Game1.currentLocation, t))
-                    .Select(t => (Tile?)t).FirstOrDefault();
-                Say(Here == "Forest" && site.HasValue && Game1.timeOfDay < 2100 &&
-                    state.StartHunt(a, site.Value) ? "hunt" : "noHunt");
-                break;
+                if (here!="Forest" || Game1.timeOfDay>=2100) return "noHunt";
+                Tile? site=Nearby(player,7).Where(t=>t.Distance(player)>=4 && Clear(map,t))
+                    .Select(t=>(Tile?)t).FirstOrDefault();
+                return site.HasValue && state.StartHunt(a,site.Value) ? "hunt" : "noHunt";
             case Command.Feed:
-                if (Here != a.Map || a.Waiting) { Say("differentMap"); return; }
-                var meal = a.Feed(a.Kind(), Player, Fish);
+                if (here!=a.Map || a.Waiting) return "differentMap";
+                var meal=a.Feed(a.Kind(),player,item is { Category: StardewValley.Object.FishCategory, Stack: >0 });
                 if (meal is Meal.Fed or Meal.Tamed)
                 {
-                    a.Keeper=Game1.player.UniqueMultiplayerID;
-                    Game1.player.reduceActiveItemByOne();
+                    if (meal==Meal.Tamed) a.Owner=owner;
+                    a.Keeper=who.UniqueMultiplayerID;
+                    cost=1;
                 }
-                Say(meal.ToString());
-                break;
+                return meal.ToString();
+            default: return "unavailable";
         }
-        state.UpdateJournal();
-        Sync();
     }
 }

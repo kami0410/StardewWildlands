@@ -58,9 +58,9 @@ public sealed partial class Reserve
     private static readonly string[] Destinations = { "Farm", "Forest", "Mountain", "Beach" };
     public static string Outing(int day) => Destinations[day % Destinations.Length];
 
-    public TeamResult Toggle(Animal animal, string map, bool night)
+    public TeamResult Toggle(Animal animal, string map, bool night, long owner=0)
     {
-        if (!Animals.Contains(animal)) return TeamResult.Ineligible;
+        if (!Animals.Contains(animal) || animal.Owner!=owner || animal.Offered) return TeamResult.Ineligible;
         if (animal.Following)
         {
             if (Hunter == animal.Id) EndHunt();
@@ -69,7 +69,7 @@ public sealed partial class Reserve
         }
         if (!animal.Tame || !animal.Settled || animal.Due > 0 || night || animal.Map != map)
             return TeamResult.Ineligible;
-        if (Animals.Count(a => a.Following) >= TeamSize) return TeamResult.Full;
+        if (Animals.Count(a => a.Following && a.Owner==owner) >= TeamSize) return TeamResult.Full;
         animal.ChaseTime = 0;
         animal.Following = true;
         return TeamResult.Joined;
@@ -83,11 +83,11 @@ public sealed partial class Reserve
     }
 
     // The team needs a distinct, reachable spot per toy. Commit only after finding all of them.
-    public bool TossToys(string map, Tile owner, Func<Tile,bool> free)
+    public bool TossToys(string map, Tile owner, Func<Tile,bool> free, long leader=0)
     {
-        var team = Animals.Where(a => a.Following && !a.Waiting && a.Map == map).ToArray();
-        if (team.Length is 0 or > TeamSize || Quarry != null ||
-            Animals.Any(a => a.Playing.HasValue)) return false;
+        var team = Animals.Where(a => a.Owner==leader && a.Following && !a.Waiting && a.Map == map).ToArray();
+        if (team.Length is 0 or > TeamSize || Animals.Any(a=>a.Id==Hunter && a.Owner==leader) ||
+            Animals.Any(a => a.Owner==leader && a.Playing.HasValue)) return false;
         var queue = new Queue<Tile>();
         var seen = new HashSet<Tile> { owner };
         var options = new List<Tile>();

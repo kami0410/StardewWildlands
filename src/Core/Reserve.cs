@@ -86,7 +86,7 @@ public sealed partial class Animal
 public sealed partial class Reserve
 {
     public const int Limit = 8;
-    public int Schema { get; set; } = 6;
+    public int Schema { get; set; } = 7;
     public long Revision { get; set; }
     public List<Animal> Animals { get; set; } = new();
     public int HuntDay { get; set; } = -1;
@@ -98,7 +98,7 @@ public sealed partial class Reserve
     public static Reserve FromV4(Reserve old)
     {
         if (old.Schema != 4) throw new InvalidDataException("Unsupported v4 save");
-        old.Schema = 6;
+        old.Schema = 7;
         if (!old.Valid()) throw new InvalidDataException("Invalid v4 reserve");
         return old;
     }
@@ -107,7 +107,7 @@ public sealed partial class Reserve
     {
         if (old.Schema != 3 || old.Animals.Count(a => a.Following) > 1)
             throw new InvalidDataException("Unsupported v3 save");
-        old.Schema = 6;
+        old.Schema = 7;
         old.EndHunt(); // No leader was stored in v3. Preserve the day's quota.
         if (!old.Valid()) throw new InvalidDataException("Invalid v3 reserve");
         return old;
@@ -117,7 +117,7 @@ public sealed partial class Reserve
     {
         if (old.Schema != 2 || old.Animals.Any(a => a.SpeciesId != Species.Tiger.Id))
             throw new InvalidDataException("Unsupported v2 save");
-        old.Schema = 6;
+        old.Schema = 7;
         old.EndHunt();
         if (!old.Valid()) throw new InvalidDataException("Invalid v2 reserve");
         return old;
@@ -138,8 +138,8 @@ public sealed partial class Reserve
 
     public bool Valid()
     {
-        if (Schema != 6 || Revision is < 0 or long.MaxValue || !JournalValid() || Animals == null || Animals.Count > Limit * Species.All.Count ||
-            Animals.Any(a => a == null || a.Version != 1 || !a.LifeValid() || !Species.All.Any(s => s.Id == a.SpeciesId) ||
+        if (Schema != 7 || Revision is < 0 or long.MaxValue || !JournalValid() || Animals == null || Animals.Count > Limit * Species.All.Count ||
+            Animals.Any(a => a == null || a.Version != 1 || !a.LifeValid() || !a.OwnershipValid() || !Species.All.Any(s => s.Id == a.SpeciesId) ||
                 a.Bond is < 0 or > 12 || a.Day < 0 || a.Carrying && !a.Playing.HasValue ||
                 a.Playing is Toy toy && (!a.Following || !Enum.IsDefined(toy) || a.SecondsLeft is < 0 or > 30) ||
                 !Enum.IsDefined(a.Role) || a.Waiting && !a.Following ||
@@ -150,9 +150,9 @@ public sealed partial class Reserve
                 a.Settled && !a.Tame || a.Following && !a.Settled)) return false;
         var ids = Animals.Select(a => a.Id).ToHashSet();
         bool Same(Animal a, int id) => Animals.Any(b => b.Id == id && b.SpeciesId == a.SpeciesId);
-        return Species.All.All(s => SlotsFor(s) >= 0) && ids.Count == Animals.Count && Animals.Count(a => a.Following) <= TeamSize &&
+        return Species.All.All(s => SlotsFor(s) >= 0) && ids.Count == Animals.Count && Animals.Where(a=>a.Following).GroupBy(a=>a.Owner).All(g=>g.Count()<=TeamSize) &&
             (Quarry == null ? Hunter == 0 : Animals.Any(a => a.Id == Hunter && a.Following)) &&
-            Animals.Where(a => a.Playing.HasValue).GroupBy(a => a.Playing).All(g => g.Count()==1) &&
+            Animals.Where(a => a.Playing.HasValue).GroupBy(a => (a.Owner,a.Playing)).All(g => g.Count()==1) &&
             Animals.All(a => (a.Due == 0 || (a.Female && Same(a, a.Mate) && a.Mate != a.Id)) &&
             (a.Mother == 0 && a.Father == 0 || a.Mother < a.Id && a.Father < a.Id &&
             Same(a, a.Mother) && Same(a, a.Father) && a.Mother != a.Father));
@@ -241,11 +241,11 @@ public sealed partial class Reserve
     public PairResult Pair(Animal a)
     {
         if (SlotsFor(a.Kind()) <= 0) return PairResult.Capacity;
-        if (!a.Fit) return PairResult.Condition;
+        if (!a.Fit || a.Offered) return PairResult.Condition;
         if (!a.Equipped) return PairResult.Habitat;
         if (a.RestUntil > a.Day || a.Due > 0) return PairResult.Resting;
         var reason = PairResult.NoMate;
-        foreach (var b in Animals.Where(t => t.SpeciesId == a.SpeciesId && t.Female != a.Female && t.Settled &&
+        foreach (var b in Animals.Where(t => t.Owner == a.Owner && !t.Offered && t.SpeciesId == a.SpeciesId && t.Female != a.Female && t.Settled &&
                  t.Anchor.Distance(a.Anchor) <= 12).OrderBy(t => t.Anchor.Distance(a.Anchor)))
         {
             if (Family(a).Overlaps(Family(b))) { reason = PairResult.Related; continue; }
@@ -273,7 +273,7 @@ public sealed partial class Reserve
             var father = Animals.Single(t => t.Id == mother.Mate);
             Animals.Add(new Animal { Id = NextId(), SpeciesId = mother.SpeciesId, Day = day, Age = day - mother.Due, Settled = true,
                 Trust = 100, Position = mother.Anchor, Anchor = mother.Anchor, Female = rng.Next(2) == 0,
-                Mother = mother.Id, Father = father.Id, Nature = (Temperament)rng.Next(4), White = Inherit(mother.White, father.White, rng),
+                Owner = mother.Owner, Mother = mother.Id, Father = father.Id, Nature = (Temperament)rng.Next(4), White = Inherit(mother.White, father.White, rng),
                 Star = rng.Next(mother.Star || father.Star ? 8 : 64) == 0,
                 Gold = Inherit(mother.Gold, father.Gold, rng) });
             mother.Due = mother.Mate = 0;
@@ -286,7 +286,7 @@ public sealed partial class Reserve
     public bool StartHunt(Animal a, Tile at)
     {
         if (a.Map != "Forest" || !a.CanWork || HuntDay == a.Day ||
-            !Animals.Contains(a) || Animals.Any(t => t.Playing.HasValue)) return false;
+            !Animals.Contains(a) || Animals.Any(t => t.Owner==a.Owner && t.Playing.HasValue)) return false;
         Hunter = a.Id;
         HuntDay = a.Day;
         Quarry = at;

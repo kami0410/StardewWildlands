@@ -151,7 +151,7 @@ public sealed partial class Reserve
     public static Reserve FromV5(Reserve old)
     {
         if (old.Schema!=5) throw new InvalidDataException("Unsupported v5 reserve");
-        old.Schema=6;
+        old.Schema=7;
         foreach (var a in old.Animals)
             a.Affection=Math.Min(100,a.Trust/5+2*a.Bond);
         if (!old.Valid()) throw new InvalidDataException("Invalid v5 reserve");
@@ -171,10 +171,10 @@ public sealed partial class Reserve
         if (Animals.Select(a=>a.SpeciesId).Distinct().Count()==Species.All.Count) Badges.Add(Badge.Explorer);
     }
 
-    public Animal? StarEvent(string map,int time,Tile owner)
+    public Animal? StarEvent(string map,int time,Tile owner,long leader=0)
     {
         if (StarFriend!=0 || map!="Forest" || time<1900 || time>=2100) return null;
-        var a=Animals.FirstOrDefault(t=>t.Following && t.Map==map && !t.Waiting && !t.Star &&
+        var a=Animals.FirstOrDefault(t=>t.Owner==leader && t.Following && t.Map==map && !t.Waiting && !t.Star &&
             t.Affection>=60 && t.Bond>=4 && t.Position.Distance(owner)<=3);
         if (a==null) return null;
         StarFriend=a.Id;

@@ -18,7 +18,8 @@ public sealed partial class ModEntry
     }
 
     private static int Row(Animal a) => a.Kind().ArtRow(a.Adult,a.Female,a.Fur);
-    private static Rectangle Frame(int column, int row) => new(column*40,row*32,40,32);
+    private static Rectangle Frame(int column, int row) => new(column*80,row*64,80,64);
+    private static Rectangle PawIcon => new(7*80+22,60*64+20,36,36);
     private void Draw(object? sender, RenderedStepEventArgs e)
     {
         if (e.Step!=StardewValley.Mods.RenderSteps.World_Sorted || !Context.IsWorldReady || locked || Game1.eventUp || state.Animals.Count == 0) return;
@@ -28,7 +29,7 @@ public sealed partial class ModEntry
             Vector2 screen=Game1.GlobalToLocal(Game1.viewport,pos);
             if (screen.X < -160 || screen.X > Game1.viewport.Width+160 || screen.Y < -160 || screen.Y>Game1.viewport.Height+160) return;
             e.SpriteBatch.Draw(sheet, screen, Frame(column,row),
-                Color.White*opacity, 0, new Vector2(20, 27), size,
+                Color.White*opacity, 0, new Vector2(40, 54), size*.5f,
                 flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, Math.Clamp(((ground??pos.Y)+20)/10000f,0.001f,0.999f));
         }
         if (Here == "Farm")
@@ -92,7 +93,8 @@ public sealed partial class ModEntry
                         Activity.Pounce=>14+(int)(progress*3),
                         Activity.Chase or Activity.Guard or Activity.Hunt or Activity.Fetch or Activity.Retreat=>10+(int)(progress*4),
                         _ when move.From.Distance(a.Position)>1 =>10+(int)(progress*4),
-                        _=>(dy == 0 ? 1 : dy > 0 ? 6 : 8) + (int)(progress*4)%2
+                        _ when dy==0 => (int)(progress*4) switch { 0=>1, 2=>2, _=>0 },
+                        _=>(dy > 0 ? 6 : 8) + (int)(progress*4)%2
                     };
                 }
             }
@@ -100,9 +102,9 @@ public sealed partial class ModEntry
             if (a.Action==Activity.Climb) pos=Center(a.Anchor)+new Vector2(-55,-51);
             if (a.Action==Activity.Splash) pos=Center(a.Anchor)+new Vector2(54,3);
             if (a.Action is Activity.Climb or Activity.Splash) ground=Center(a.Anchor).Y+14;
-            float scale=Dungeon(Game1.currentLocation) ? (a.Adult ? 2.5f : 2f) : (a.Adult ? 3.5f : 2.5f);
-            if (a.SpeciesId=="fox") scale*=.85f;
-            if (a.SpeciesId=="bear") scale*=1.12f;
+            float scale=Dungeon(Game1.currentLocation) ? (a.Adult ? 2.5f : 2f) : (a.Adult ? 4f : 2.65f);
+            if (a.SpeciesId=="fox") scale*=.8f;
+            if (a.SpeciesId=="bear") scale*=1.08f;
             Sprite(frame,Row(a),pos,scale,a.FacingLeft && (frame<6 || frame>=10),ground+1);
             if (a.Star)
             {
@@ -139,7 +141,7 @@ public sealed partial class ModEntry
         b.Draw(Game1.staminaRect,r,new Color(70,40,31));
         r.Inflate(-3,-3);
         b.Draw(Game1.staminaRect,r,hover ? new Color(234,161,66) : new Color(39,82,64));
-        b.Draw(Helper.GameContent.Load<Texture2D>(Texture),r,new Rectangle(7*40+11,60*32+10,18,18),Color.White);
+        b.Draw(Helper.GameContent.Load<Texture2D>(Texture),r,PawIcon,Color.White);
         if (hover) StardewValley.Menus.IClickableMenu.drawHoverText(b, Tr("guide"),Game1.smallFont);
     }
 }
