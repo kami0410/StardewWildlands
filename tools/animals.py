@@ -15,7 +15,7 @@ COATS = [
     "24223e 3c3956 595c7d 838ba6 adb8c5 d9e1d9",  # wolf
     "351e31 532932 743a2e 965033 b76937 e39856",  # bear
     "402036 682737 ad3925 eb591e ff8b28 ffba55",  # fox
-    "322231 52312d 995632 cc8250 f4b66d ffe4a4",  # lynx
+    "252436 45455b 767f97 abb7c9 dbe5ed f9fcff",  # silver lynx
     "302535 4a3a43 716267 988985 cbbca9 f6ead3",  # Pallas's cat
 ]
 RARE = [
@@ -63,6 +63,8 @@ def frame(k, coat, cub, mane, pose):
     cat=k<7 or lynx or manul
     pale='#fff4d6' if k not in (2,7) else '#fffbed'
     buff='#e9ba85' if k not in (2,7) else '#bebed0'
+    if lynx and coat==0:
+        pale,buff='#fbfcff','#c4cfdf'
     eye='#25172b'
     iris='#79c6b2' if k in (2,6,7) else '#ffb149'
     def poly(color,*p):
@@ -285,7 +287,8 @@ def frame(k, coat, cub, mane, pose):
                 tip=u+side*(2+flick)
                 top=v-7+abs(flick)//2
                 poly(ink,(u-side*7,v+1),(tip,top-1),(u+side*4,v-3),(u+side*4,v+6),(u-side*4,v+5))
-                poly('#c57460' if not back else mark,(u-side*4,v),(tip,top+2),(u+side*2,v+3))
+                inner='#cf8e91' if coat==0 else '#c57460'
+                poly(inner if not back else mark,(u-side*4,v),(tip,top+2),(u+side*2,v+3))
                 tuft=4 if cub else 6
                 line(eye,2,(tip,top+1),(tip+side,top-2))
                 line(eye,1,(tip+side,top-2),(tip+side*2,top-tuft))

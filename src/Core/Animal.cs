@@ -13,7 +13,7 @@ public record struct Tile(int X, int Y)
 }
 
 public enum Activity { Rest, Roam, Retreat, Approach, Follow, Return, Sleep, Eat, Hunt, Guard, Social, Fetch, Carry, Waiting, Scout, Groom, Roll, Cuddle, Chase, Climb, Splash, Pounce }
-public enum Meal { TooFar, WrongFood, AlreadyFed, Fed, Tamed }
+public enum Meal { TooFar, WrongFood, AlreadyFed, Fed, Busy }
 
 public sealed partial class Animal
 {
@@ -38,6 +38,8 @@ public sealed partial class Animal
     public void Advance(Species species, int day)
     {
         if (day <= Day) return;
+        StopVisit();
+        Ritual=0;
         int elapsed = day - Day;
         Energy = Math.Min(100, Energy + (Fullness >= 30 ? species.Recovery : 20) * elapsed);
         EndPlay();
@@ -65,19 +67,26 @@ public sealed partial class Animal
         if (Position.Distance(player) > 3) return Meal.TooFar;
         if (!edible) return Meal.WrongFood;
         if (LastFed == Day) return Meal.AlreadyFed;
-        bool before = Tame;
+        if (Visit!=null) return Meal.Busy;
         LastFed = Day;
         Affection = Math.Min(100, Affection + 4);
         Fullness = Math.Min(100, Fullness + 35);
-        Trust = Math.Min(100, Trust + species.TrustPerMeal);
+        if (!Tame && !Welcoming)
+        {
+            int bonus=Math.Min(species.TrustPerMeal,40-FoodTrust);
+            FoodTrust+=bonus;
+            Trust=Math.Min(99,Trust+bonus);
+            if (Trust==99 && Favorite()!=null) Invitation=Day;
+        }
         HabitTicks = 0;
         Action = Activity.Eat;
-        return !before && Tame ? Meal.Tamed : Meal.Fed;
+        return Meal.Fed;
     }
 
     public bool SetHome(Tile tile, Func<Tile, bool> clear)
     {
-        if (!Tame || !clear(tile)) return false;
+        if (Visit!=null || !Tame || !clear(tile)) return false;
+        Ritual=0;
         EndPlay();
         Waiting = false;
         OreMark = null;

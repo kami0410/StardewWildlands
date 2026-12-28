@@ -15,6 +15,8 @@ public sealed partial class ModEntry
         public Command Action { get; set; }
         public string Name { get; set; } = "";
         public string Map { get; set; } = "";
+        public long Meeting { get; set; }
+        public int Stage { get; set; }
         public int Slot { get; set; }
         public string? Item { get; set; }
         public int Quality { get; set; }
@@ -53,7 +55,7 @@ public sealed partial class ModEntry
         if (selected==id) return;
         trail.Clear();
         selected=id;
-        if (!Context.IsMainPlayer) SendTo(Game1.MasterPlayer.UniqueMultiplayerID,"focus-v7",id);
+        if (!Context.IsMainPlayer) SendTo(Game1.MasterPlayer.UniqueMultiplayerID,"focus-v8",id);
     }
 
     private static bool UsesItem(Command action) => action is Command.Improve or Command.Feed
@@ -76,13 +78,13 @@ public sealed partial class ModEntry
         held=UsesItem(action) ? item : null;
         pending=new Request
         {
-            Id=a.Id, Day=Today, Action=action, Name=name, Number=++sequence,
+            Id=a.Id, Meeting=a.MeetingNumber, Stage=a.Visit?.Stage??-1, Day=Today, Action=action, Name=name, Number=++sequence,
             Map=Here, Slot=farmer.CurrentToolIndex, Item=held?.QualifiedItemId,
             Quality=held?.Quality??0, Count=held?.Stack??0, Target=FacingTile(farmer),
             Following=a.Following, Role=a.Role
         };
         sentAt=Environment.TickCount64;
-        SendTo(Game1.MasterPlayer.UniqueMultiplayerID,"command-v7",pending);
+        SendTo(Game1.MasterPlayer.UniqueMultiplayerID,"command-v8",pending);
     }
 
     private void CheckPending()
@@ -95,11 +97,11 @@ public sealed partial class ModEntry
 
     private void ReceiveCommand(ModMessageReceivedEventArgs e)
     {
-        if (e.Type is not ("command-v7" or "focus-v7")) return;
+        if (e.Type is not ("command-v8" or "focus-v8")) return;
         var id=e.FromPlayerID;
         var who=Game1.getOnlineFarmers().FirstOrDefault(p=>p.UniqueMultiplayerID==id);
         if (id==0 || who==null || who==Game1.MasterPlayer) return;
-        if (e.Type=="focus-v7")
+        if (e.Type=="focus-v8")
         {
             var target=e.ReadAs<int>();
             if (state.Animals.Any(a=>a.Id==target)) focus[id]=target;
@@ -117,7 +119,7 @@ public sealed partial class ModEntry
             state.UpdateJournal();
             Sync();
         }
-        SendTo(id,"result-v7",answer);
+        SendTo(id,"result-v8",answer);
     }
 
     private static bool CanApply(Request q,Farmer who,Animal a)
@@ -125,6 +127,8 @@ public sealed partial class ModEntry
         if (!Enum.IsDefined(q.Action) || q.Name==null || q.Name.Length>12 || q.Day!=Today ||
             a.Day!=Today || Game1.eventUp || !Game1.shouldTimePass() || who.UsingTool ||
             who.currentLocation==null || q.Map!=who.currentLocation.NameOrUniqueName ||
+            q.Action is Command.Meet or Command.Respond or Command.Accept or Command.Pass or Command.StopVisit &&
+            !a.MatchesVisit(q.Meeting,q.Stage,q.Action==Command.Meet) ||
             q.Action==Command.Home && FacingTile(who)!=q.Target ||
             q.Action==Command.Follow && a.Following!=q.Following ||
             q.Action==Command.Role && a.Role!=q.Role) return false;

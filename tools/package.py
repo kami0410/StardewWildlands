@@ -29,6 +29,8 @@ def tokens(locale):
 require(tokens("default") == tokens("zh"), "localization parity")
 
 labels = tokens("default")
+for key in "tiger leopard snow lion jaguar cheetah cougar wolf bear fox lynx manul".split():
+    require("meet."+key in labels and "home."+key in labels, "missing encounter or habit "+key)
 require(len({k.casefold() for k in labels}) == len(labels), "ambiguous translation key")
 for group,prefix in [("Mood","mood."),("Badge","badge."),("Activity","ai."),("MineRole","job."),("Meal",""),("Coat",""),("PairResult",""),("Temperament","trait.")]:
     domain = "\n".join(path.read_text() for path in Path("src/Core").glob("*.cs"))

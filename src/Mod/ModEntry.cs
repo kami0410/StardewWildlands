@@ -8,7 +8,7 @@ namespace StardewWildlands;
 
 public sealed partial class ModEntry : Mod
 {
-    private const string Key = "reserve-v7";
+    private const string Key = "reserve-v8";
     private const string Texture = "Mods/Wildlands.Wildlife/Cats";
     private readonly Random random = new();
     private Reserve state = new();
@@ -58,6 +58,7 @@ public sealed partial class ModEntry : Mod
             {
                 state = ReadReserve();
                 if (!state.Valid()) throw new InvalidDataException("Unsupported or malformed reserve.");
+                foreach (var a in state.Animals) a.StopVisit();
             }
             catch (Exception ex)
             {
@@ -106,13 +107,23 @@ public sealed partial class ModEntry : Mod
         };
         events.Display.RenderedHud += DrawPaw;
         events.Multiplayer.ModMessageReceived += Receive;
-        events.Multiplayer.PeerConnected += (_, _) => Sync();
+        events.Multiplayer.PeerConnected += (_, e) =>
+        {
+            var version=e.Peer.GetMod(ModManifest.UniqueID)?.Version;
+            if (version?.ToString()!=ModManifest.Version.ToString())
+            {
+                Monitor.Log(Tr("meet.version"),LogLevel.Warn);
+                if (Context.IsWorldReady) Say("meet.version");
+            }
+            Sync();
+        };
         events.Multiplayer.PeerDisconnected += (_, e) =>
         {
             long id=e.Peer.PlayerID;
             requests.Remove(id);
             focus.Remove(id);
             if (!Context.IsMainPlayer || locked || id==0) return;
+            foreach (var a in state.Animals) a.Leave(id);
             state.RecallTeam(id);
             Sync();
         };
@@ -129,6 +140,7 @@ public sealed partial class ModEntry : Mod
     private Reserve ReadReserve()
     {
         if (Helper.Data.ReadSaveData<Reserve>(Key) is Reserve latest) return latest;
+        if (Helper.Data.ReadSaveData<Reserve>("reserve-v7") is Reserve v7) return Reserve.FromV7(v7);
         if (Helper.Data.ReadSaveData<Reserve>("reserve-v6") is Reserve v6) return Reserve.FromV6(v6);
         if (Helper.Data.ReadSaveData<Reserve>("reserve-v5") is Reserve v5) return Reserve.FromV5(v5);
         if (Helper.Data.ReadSaveData<Reserve>("reserve-v4") is Reserve v4) return Reserve.FromV4(v4);
@@ -146,7 +158,7 @@ public sealed partial class ModEntry : Mod
         if (config.DiscoveryAlerts) Say("found");
     }
 
-    private void RequestState() => Helper.Multiplayer.SendMessage(7,"hello-v7",
+    private void RequestState() => Helper.Multiplayer.SendMessage(8,"hello-v8",
         new[] { ModManifest.UniqueID }, new[] { Game1.MasterPlayer.UniqueMultiplayerID });
 
     private void Sync()
@@ -161,15 +173,15 @@ public sealed partial class ModEntry : Mod
         if (!Context.IsWorldReady || locked || e.FromModID != ModManifest.UniqueID) return;
         if (Context.IsMainPlayer)
         {
-            if (e.Type == "hello-v7") { Sync(); return; }
+            if (e.Type == "hello-v8") { Sync(); return; }
             ReceiveCommand(e);
             return;
         }
         if (e.FromPlayerID != Game1.MasterPlayer.UniqueMultiplayerID) return;
-        if (e.Type=="result-v7") { ReceiveResult(e.ReadAs<Reply>()); return; }
-        if (e.Type=="found-v7") { Discovery(e.ReadAs<int>()); return; }
-        if (e.Type=="notice-v7") { Say(e.ReadAs<string>()); return; }
-        if (e.Type == "movement-v7")
+        if (e.Type=="result-v8") { ReceiveResult(e.ReadAs<Reply>()); return; }
+        if (e.Type=="found-v8") { Discovery(e.ReadAs<int>()); return; }
+        if (e.Type=="notice-v8") { Say(e.ReadAs<string>()); return; }
+        if (e.Type == "movement-v8")
         {
             var patch=e.ReadAs<Movement>();
             if (patch.Revision<=state.Revision) return;

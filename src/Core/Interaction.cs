@@ -1,6 +1,6 @@
 namespace Wildlands.Core;
 
-public enum Interaction { None, Guide, Feed, Pet }
+public enum Interaction { None, Guide, Feed, Pet, Meet, Respond, Accept }
 
 public static class CompanionClick
 {
@@ -21,6 +21,12 @@ public static class CompanionClick
                 ? Interaction.Guide : Interaction.None;
         if (a.Waiting || a.Map!=map) return Interaction.None;
         int distance=a.Position.Distance(farmer);
+        if (quick && a.Visit!=null && distance<=5) return Interaction.Respond;
+        if (quick && !a.Tame && distance<=5)
+        {
+            if (a.Welcoming) return distance<=4 ? Interaction.Accept : Interaction.Guide;
+            if (emptyOrTool) return Interaction.Meet;
+        }
         if (quick && fish && distance<=3)
             return a.LastFed==day ? Interaction.Guide : Interaction.Feed;
         if (distance>2) return Interaction.None;

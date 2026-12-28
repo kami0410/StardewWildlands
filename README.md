@@ -1,12 +1,37 @@
 # Stardew Wildlands · 星露谷：荒野生灵
 
-**2.0.0-beta.7 · 荒野伙伴**　十二种动物，每人可带三只，支持联机领养。测试版，请备份存档。
+**2.0.0-beta.8 · 十二种相遇**　十二种动物，每人可带三只，支持联机领养。测试版，请备份存档。
 
 ![老虎、花豹、雪豹、狮子、美洲豹、猎豹、美洲狮、灰狼、棕熊、赤狐、猞猁与兔狲](docs/wildlands.gif)
 
 看花纹和体态也能认伙伴。花豹有细碎的空心斑，美洲豹有带黑点的大斑和粗壮的肩背，猎豹腿长、脸上有黑色泪线，雪豹拖着一条蓬松的长尾。美洲狮幼崽身上的淡斑会在成年后消失。
 
-**寻找新伙伴**　早上 6 点至下午 4 点前，从农场北出口去偏远森林找猞猁，或去已开放的铁路区域找兔狲。按 **F5 → 出没图鉴 → 第三页** 看动作。拿鱼靠近到三格内，右键点动物，每天可喂一次。猞猁需要五次，兔狲需要四次。下午 4 点起，两地分别改为发现美洲狮和灰狼，之前已发现的动物仍会保留。
+**寻找新伙伴**　早上 6 点至下午 4 点前，从农场北出口去偏远森林找猞猁，或去已开放的铁路区域找兔狲。按 **F5 → 出没图鉴 → 第三页** 看动作。空手右键开始相遇。猞猁会听你的脚步，兔狲则需要你退远一点。下午 4 点起，两地分别改为发现美洲狮和灰狼，之前已发现的动物仍会保留。
+
+## 十二种相遇
+
+[下载手机图鉴](https://github.com/kami0410/StardewWildlands/releases/download/v2.0.0-beta.8/Wildlands-2.0.0-beta.8-guide.png) · [下载安装包](https://github.com/kami0410/StardewWildlands/releases/download/v2.0.0-beta.8/StardewWildlands-2.0.0-beta.8.zip)
+
+**空手或拿工具，在五格内右键点野生动物。** 跟着画面提示行动，随时可在 F5 → 伙伴中回应或退出。临时道具由模组绘制，不用自备材料，不会拿走背包物品、采集物或农场设施。每轮最多 60 次模拟更新。中途离开地图、走远超过十二格或到晚上九点，已经获得的信任会保留。
+
+每人每天可以和同一只动物完成一次相遇。成功后，全队共增加 40 信任、6 亲密和 12 饱食。可以只靠相遇完成驯服。拿鱼右键仍能喂食，投喂最多贡献 40 信任。通常两轮相遇加一条鱼就能收到邀请，也可以不带鱼完成三轮。**看见爱心，在四格内再次右键确认结伴**，随后回农场面向空地放窝。成长手记里能查到安家后的习性。
+
+|伙伴|怎样赢得信任|安家后可以观察到|
+|---|---|---|
+|老虎|走到鹌鹑另一侧，和它合围|盯着羽毛，突然扑近|
+|花豹|跟着它，叶子出现时靠近右键，找两次|在攀爬架上休息或靠树理毛|
+|雪豹|在一至两格外站定，陪它睡一小会儿|卷尾小睡并慢慢恢复体力|
+|狮子|站到草垫边，等它邀请，再靠近右键回应|靠着同类或熟人休息|
+|美洲豹|盯住水纹或小鱼，出现星光时三格内右键模拟收线|在水边探爪，有池子时会去戏水|
+|猎豹|跑到小旗旁，九秒内折返起点，错过可以重试|在空地冲刺再跑回窝|
+|美洲狮|在两格内右键清理临时枯枝|巡视窝边，在外围回望|
+|灰狼|保持四格内跟随，等它停步，三次赶到它身边|看望附近伙伴后回头找你|
+|棕熊|走近两丛红莓，再回到身旁右键分享|寻找浆果，低头慢慢吃|
+|赤狐|右键收下松果，等它靠近，右键回赠橡果|带松果回窝，偶尔打滚|
+|猞猁|停在三至五格外，等它竖耳，靠近后两格内右键|先听周围动静，再转向你|
+|兔狲|留下小鱼后，全体参与者退到四格外等它探头|遇到陌生人会躲，熟人面前会探头|
+
+**老伙伴也能玩**　让已安家的伙伴回窝，由主人打开 F5 → 成长手记 → 重温相遇。朋友可以右键加入。完成后亲密加 6、体力加 5，归属和信任保持不变。待产或开放领养时先让它休息。幼崽在父母附近，有机会慢一拍模仿它们的专属动作。
 
 ## 观察动物
 
@@ -31,7 +56,7 @@
 
 ## 动物叫声
 
-[观看 36 秒动作与叫声演示](https://github.com/kami0410/StardewWildlands/releases/download/v2.0.0-beta.7/Wildlands-2.0.0-beta.7-calls.mp4)。视频逐一展示每种声音，游戏里会留出安静的间隔。
+[观看 36 秒动作与叫声演示](https://github.com/kami0410/StardewWildlands/releases/download/v2.0.0-beta.8/Wildlands-2.0.0-beta.8-calls.mp4)。视频逐一展示每种声音，游戏里会留出安静的间隔。
 
 - 只在动物处于画面内、距离不超过八格、做出专属动作时尝试发声。符合条件后每次动作有四分之一的机会播放。走路、打开手册和图鉴预览均不触发。
 - 切换地图或新的一天开始后，先安静 12 秒。默认所有动物共用 45 秒最短间隔，同一物种至少间隔 120 秒。换图保留冷却。晚上九点后安静。
@@ -41,7 +66,7 @@
 
 ## 安装
 
-本机测试使用 Stardew Valley 1.6.15、SMAPI 4.5.2 和兼容的 Content Patcher 2.x。升级前退出游戏，备份存档和自定义 config.json，移走旧版两个模组目录。把 StardewWildlands-2.0.0-beta.7.zip 解压到 Mods，确认 StardewWildlands 和 [CP] Stardew Wildlands 中各有 manifest.json。所有联机玩家安装同一版本。主模组和 [CP] 美术包各保留一份。beta.7 沿用 v7 存档，已取得的图鉴勋章保留。旧版无法识别这两种新动物，降级请恢复升级前的备份。
+本机测试使用 Stardew Valley 1.6.15、SMAPI 4.5.2 和兼容的 Content Patcher 2.x。升级前退出游戏，备份存档和自定义 config.json，移走旧版两个模组目录。把 StardewWildlands-2.0.0-beta.8.zip 解压到 Mods，确认 StardewWildlands 和 [CP] Stardew Wildlands 中各有 manifest.json。所有联机玩家安装同一版本。主模组和 [CP] 美术包各保留一份。beta.8 会另写 v8 记录，保留旧版伙伴、归属、信任和图鉴勋章。降级请恢复升级前的备份。
 
 ## 手册与模组设置
 
@@ -56,8 +81,10 @@
 
 所有玩家都用 SMAPI 启动。旧存档给每位新朋友留一间空闲联机小屋。房主从「合作」主持农场，朋友在「合作 → 加入」选择农场或输入邀请码。同一版安装包包含两个目录，两边都要装齐。
 
-- **直接交给朋友**　选一只已安家、未怀孕的伙伴，让它回窝。主人和朋友都到兽窝三格内。主人点「F5 → 伙伴 → 开放领养」，朋友选中同一只，点「领养 → 入队」。开放期间其他玩家也可领养。领养前主人可取消。改名、亲密、毛色和设施随伙伴保留。旧版驯服的伙伴默认归房主。
-- **朋友自己养**　朋友可以独自出门找动物。信任满的那次投喂决定主人。回农场面朝空地放置兽窝，之后可自行布置、建造、改名、繁育、接物和下矿。配对只选择同一主人名下的动物，幼崽归母兽的主人。
+- **直接交给朋友**　选一只已安家、未怀孕的伙伴，让它回窝。主人和朋友都到兽窝三格内。主人点「F5 → 伙伴 → 开放领养」，朋友选中同一只，点「领养 → 入队」。开放期间其他玩家也可领养。领养前主人可取消。改名、亲密、毛色和设施随伙伴保留。v7 所有权保留，更早的伙伴默认归房主。
+- **朋友自己养**　朋友可以独自出门找动物。信任达到邀请阶段后，由最熟悉的人优先确认。回农场面朝空地放置兽窝，之后可自行布置、建造、改名、繁育、接物和下矿。配对只选择同一主人名下的动物，幼崽归母兽的主人。
+- **一起相遇**　空手右键朋友正在互动的动物加入。每人同时只参加一轮。一起找红莓、从另一边包抄或帮忙回应，完成时在场的参与者各记一次。安静等待和带路以发起人为准，兔狲需要所有参与者都退开。领队离开后由留下的下一位接手。
+- **决定归属**　每次相遇记 5 分，喂鱼和抚摸各 1 分，照料分上限 4。参与过相遇的人中分数最高者优先，同分按首次记录顺序。手册可选「让给朋友」，开放给附近任何人确认，无法撤回。邀请保留两个游戏日，之后自动开放。已结伴的动物继续使用开放领养。
 - **各自组队**　每人最多三只。「小队出游」只列自己的队员。朋友可以单独换图、进矿、切换分工和召回。退出时该玩家的伙伴回窝，用原农场角色重连后再点入队。
 - **一起照料**　所有玩家都能喂鱼和抚摸，每只动物每天各一次。照料不改变已驯服伙伴的归属。图鉴、八枚勋章、动物名额、每日捕猎和一次性星光事件由全农场共享。
 - **等待确认**　投喂和建造消耗操作人的物品。点击后请保持手中物品不动，等同步完成。遇到断线或超时，先核对背包和手册再重试。猎豹自动拾取仅限单人。暂不支持分屏。
@@ -65,7 +92,7 @@
 ## 第一次出门
 
 - 上午去煤矿森林，按 F5，选择「出没图鉴」。左右箭头或滚轮可翻页。在伙伴页点「追踪足迹」后，金色脚印会给出方向和最近留下的足迹。水面和建筑仍需绕行。
-- 三格内手持鱼投喂，每天一次。信任满后回农场，面朝空地点击「兽窝」。近距离抚摸或喂食会留下照顾者的气味。
+- 在五格内空手右键开始相遇。收到邀请并确认后回农场，面朝空地点击「兽窝」。近距离抚摸或喂食会留下照顾者的气味。
 - 「成长手记」显示当前伙伴的情绪、亲密、专长和栖息地。每次有效投喂、抚摸、当日首次接物分别增加 4、6、5 点亲密。24 点起，伙伴有时会主动靠近它记住的照顾者。60 点起，饱食且精力充沛时会显示依恋。
 - 在窝边让伙伴回窝。手持 **30 木材**点击林间小屋，再手持 **5 硬木**或 **20 石头**建攀爬架或戏水池。小屋使隔夜饥饿减少至多 5 点。每只动物当天首次使用攀爬架或水池时恢复 8 点体力和 2 点亲密。围场内三项齐全，每晚额外恢复 10 体力。设施随窝迁移，独立绘制，无碰撞和可进入室内空间。
 - 低于 35 饱食的成年动物在家会尝试抓田鼠，每天最多成功一次，增加 18 饱食。低体力时会打盹。还可观察伙伴互相靠近、打滚、舔毛或向你撒娇。长大当天会有提示。
@@ -75,20 +102,20 @@
 
 按 **F5 → 出没图鉴**，高亮当前地点、时间对应的物种。时间限制只影响新个体的发现。老虎从玛妮牧场附近寻找空地，其他动物在到场玩家周围四至九格可放置区域尝试出现。野外地图和数值为游戏设计。
 
-|物种|出没地图|时段|驯化投喂次数|成年天数|繁育空地|产期|特点|
+|物种|出没地图|时段|首次喂鱼信任|成年天数|繁育空地|产期|特点|
 |---|---|---|---:|---:|---:|---:|---|
-|老虎|煤矿森林|6–21 时|4|14|16|5|活动半径五格|
-|花豹|秘密森林|15–21 时|5|12|14|4|提早退避，行动消耗七点|
-|雪豹|深山|6–12 时|5|16|16|6|吃饱后隔夜恢复 85 体力|
-|狮子|沙漠|14–21 时|4|18|20|6|主动靠近附近同类，护卫七格|
-|美洲豹|姜岛南部|6–21 时|5|17|18|6|攻击增加六点，消耗十四点|
-|猎豹|沙漠|6–14 时|4|11|20|4|追猎每次可冲刺两格|
-|美洲狮|偏远森林|16–21 时|5|13|14|4|提早退避，护卫六格|
-|灰狼|铁路|16–21 时|5|15|16|5|擅长连携|
-|棕熊|深山|12–21 时|5|20|20|6|范围震晕|
-|赤狐|巴士站|17–21 时|4|10|12|4|嗅出采集物|
-|猞猁|偏远森林|6–16 时|5|12|14|5|两步突袭，伤害增加三点，震晕目标 0.55 秒|
-|兔狲|铁路|6–16 时|4|10|12|4|震晕目标及相邻一格的史莱姆和蝙蝠 0.65 秒|
+|老虎|煤矿森林|6–21 时|25|14|16|5|活动半径五格|
+|花豹|秘密森林|15–21 时|20|12|14|4|提早退避，行动消耗七点|
+|雪豹|深山|6–12 时|20|16|16|6|吃饱后隔夜恢复 85 体力|
+|狮子|沙漠|14–21 时|25|18|20|6|主动靠近附近同类，护卫七格|
+|美洲豹|姜岛南部|6–21 时|20|17|18|6|攻击增加六点，消耗十四点|
+|猎豹|沙漠|6–14 时|25|11|20|4|追猎每次可冲刺两格|
+|美洲狮|偏远森林|16–21 时|20|13|14|4|提早退避，护卫六格|
+|灰狼|铁路|16–21 时|20|15|16|5|擅长连携|
+|棕熊|深山|12–21 时|20|20|20|6|范围震晕|
+|赤狐|巴士站|17–21 时|25|10|12|4|嗅出采集物|
+|猞猁|偏远森林|6–16 时|20|12|14|5|两步突袭，伤害增加三点，震晕目标 0.55 秒|
+|兔狲|铁路|6–16 时|25|10|12|4|震晕目标及相邻一格的史莱姆和蝙蝠 0.65 秒|
 
 每个物种最多四只野生来源，首两只一雌一雄。上只同种个体安家并达到发现间隔后才会再生成。猎豹间隔四天，雪豹六天，其他五天。每种八个名额，包含未出生幼崽。不同物种分别计算。跨物种不能繁育。
 
@@ -98,7 +125,8 @@
 
 |菜单|玩法|
 |---|---|
-|出没图鉴|查看物种、地图、时段和能力。点击已发现数量可转到对应伙伴|
+|出没图鉴|查看物种、地图、时段和相遇方法。点击已发现数量可转到对应伙伴|
+|伙伴 → 开始相遇|互动时同一位置可选择回应，想暂时离开则点退出|
 |伙伴 → 投喂|先手持鱼选中目标吸引它，三格内投喂，每只每天一条，饱食加 35|
 |伙伴 → 兽窝或迁窝|满信任后在农场面向空地。按人物朝向定位，不按鼠标位置|
 |伙伴 → 抚摸|两格内抚摸已驯服动物，恢复 15 体力。所有玩家共享每只每天一次的额度|
@@ -136,19 +164,19 @@
 
 放窝要求以窝为中心的 5×5 范围有十格连通空地，窝间距至少三格。配对需要各自满足上表繁育空地要求，双方都是成年异性，已安家、停止随行、饱食至少 60，各有抓柱和软垫，窝间距不超过十二格。共同祖先会阻止配对。双窝均处于合格围场时产期提前一天。围场用原版围栏和关闭的门包围至少十六格内部空间，内侧最远距离窝不超过八格。配对后休养十二天。
 
-幼崽先和母兽共窝，选中幼崽并在农场面向空地点击迁窝即可分窝。手册中的双亲编号 0 表示野生来源。W 和 G 为白色、金色隐性等位基因数。各两份时表达，形成琥珀、雪白、金黄、珍珠四种色系。首对野生个体均为双杂合。成年雄狮有独立鬃毛帧。
+幼崽先和母兽共窝，选中幼崽并在农场面向空地点击迁窝即可分窝。手册中的双亲编号 0 表示野生来源。W 和 G 为白色、金色隐性等位基因数。各两份时表达，形成琥珀、雪白、金黄、珍珠四种色系。猞猁的常规毛色为银灰，已有猞猁自动换色，雪白、金黄、珍珠和遗传规则不变。首对野生个体均为双杂合。成年雄狮有独立鬃毛帧。
 
 成功捕猎或护卫每五次提升一级，最高五级。追猎鹌鹑限时 25 次模拟更新，成功额外恢复 25 饱食。矿区外晚上九点或进入不支持的地图会回窝。若在设置中开启屏幕爪印，位置可用 PawX 和 PawY 调整。关闭 DirectInteraction 可禁用右键和手柄近距离入口。
 
 ## 已知限制
 
-世界状态由房主保存。不支持分屏。窝和设施为独立绘制的非阻挡物，原版围栏参与地图可通行性判断。遮挡、改图出生点、矿井换层、多人同步和高密度养殖性能需要实测。随行距离过远会传送到身边。GuideScale 控制手册最大缩放，默认 1.75。TrackSeconds 控制追踪时长。首次升级读取 v6 至 v1 的旧记录，保存时另写 v7。v5 的初始亲密为信任的五分之一向下取整加双倍默契。降级时恢复原始备份。
+世界状态由房主保存。不支持分屏。窝和设施为独立绘制的非阻挡物，原版围栏参与地图可通行性判断。遮挡、改图出生点、矿井换层、多人同步和高密度养殖性能需要实测。随行距离过远会传送到身边。GuideScale 控制手册最大缩放，默认 1.75。TrackSeconds 控制追踪时长。首次升级依次尝试读取 v7 至 v1 的旧记录，保存时另写 v8。v5 的初始亲密为信任的五分之一向下取整加双倍默契。降级时恢复原始备份。
 
 ## English quick start
 
-Back up your save. Install both folders on every client with SMAPI 4.4.0 and compatible Content Patcher 2.x for Stardew Valley 1.6.15. Beta build. Install the same version on every peer. Upgrade writes a separate v7 record. Restore a backup before downgrading. Press F5 for companions, the three-page guide, outings and the journal. Find the Eurasian lynx in the Backwoods and Pallas’s cat at the Railroad from 6 am until 4 pm. Right-click with a fish once a day, five times for a lynx or four for a Pallas’s cat. See page three of the field guide. Grey wolves visit the railroad from 4 pm, brown bears the mountain from noon and red foxes the bus stop from 5 pm until 9 pm. Build a lodge with 30 wood, a tower with 5 hardwood and a pool with 20 stone near a recalled companion. The HUD paw, discovery alerts and automatic tracking are off by default. Use Track on the companion page to show footprints for 20 seconds. Change maps to clear. Set TrackSeconds to 0 to disable. Customize the key and display in Generic Mod Config Menu (optional). Right-click an animal or den on clear ground within two tiles. Set DirectInteraction to false to disable right-click. PawX and PawY adjust its position.
+Back up your save. Install both folders on every client with SMAPI 4.4.0 and compatible Content Patcher 2.x for Stardew Valley 1.6.15. Beta build. Install the same version on every peer. Upgrade writes a separate v8 record. Restore a backup before downgrading. Press F5 for companions, the three-page guide, outings and the journal. Find the Eurasian lynx in the Backwoods and Pallas’s cat at the Railroad from 6 am until 4 pm. Right-click with empty hands or a tool within five tiles. Wait for the lynx to approach, or give the Pallas’s cat space. See page three of the field guide. Grey wolves visit the railroad from 4 pm, brown bears the mountain from noon and red foxes the bus stop from 5 pm until 9 pm. Build a lodge with 30 wood, a tower with 5 hardwood and a pool with 20 stone near a recalled companion. The HUD paw, discovery alerts and automatic tracking are off by default. Use Track on the companion page to show footprints for 20 seconds. Change maps to clear. Set TrackSeconds to 0 to disable. Customize the key and display in Generic Mod Config Menu (optional). Right-click an animal or den on clear ground within two tiles. Set DirectInteraction to false to disable right-click. PawX and PawY adjust its position.
 
-Select a wild animal and hold a fish to attract it. Choose Feed within three tiles once daily. At full trust face clear farm ground and choose Den. Farmhands can tame, house, name, breed and lead their own companions. The final feeding determines ownership. To transfer a settled companion, recall it and select Offer near the den. Another farmer can use Adopt there. Each farmer has three independent travel slots. Everyone can feed and pet. Older saves assign tame animals to the host. Use Furnish near the den with wood and fiber in turn. Keep at least 20 connected clear tiles in each 5×5 area to accommodate any species. Pair unrelated adults of the same species at home within twelve tiles, with at least 60 fullness. Each species has eight slots including unborn cubs.
+Select a wild animal and hold a fish to attract it. Choose Feed within three tiles once daily. Complete species encounters for 40 trust each. Feeding gives up to 40 trust in total. Right-click to accept the invitation within four tiles, then face clear farm ground and choose Den. Farmhands can tame, house, name, breed and lead their own companions. Friends can join by right-clicking. The participant with the most relationship points has first choice and can share the invitation. It opens to others after two in-game days. To transfer a settled companion, recall it and select Offer near the den. Another farmer can use Adopt there. Each farmer has three independent travel slots. Everyone can feed and pet. Existing ownership is retained. Pre-v7 pets belong to the host. Recall a settled animal and use Play again in the journal to revisit its encounter. The default lynx coat is now silver. Use Furnish near the den with wood and fiber in turn. Keep at least 20 connected clear tiles in each 5×5 area to accommodate any species. Pair unrelated adults of the same species at home within twelve tiles, with at least 60 fullness. Each species has eight slots including unborn cubs.
 
 Select Join for up to three companions. On open ground outdoors, use Play together to throw three different toys for a full team. Each companion's first return of the day restores ten energy and earns one bond point, or two at the daily destination. Every four points reduces hunting and guarding costs by one. Hunt designates a single adult to chase a quail in Cindersap Forest. Click the green mine role on each team card to cycle Guard, Scout and Follow. Adults can defend against slimes and bats or mark nearby ore for your pickaxe. Cubs only follow. Set Guard to false to disable combat. Use Regroup here if the team gets separated on a floor. Companions remain in the mines, Skull Cavern and Volcano Dungeon after 9 PM until you leave.
 

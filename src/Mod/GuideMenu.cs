@@ -177,7 +177,7 @@ public sealed partial class ModEntry
                     Label(T("species."+s.Id),126,y+10,94,Ink);
                     Label(T("habit."+s.Id),222,y+10,113,Forest);
                     Label($"{T("map."+s.Habitat)}   {s.Start/100:00}:00–{s.End/100:00}:00",342,y+10,323,Ink);
-                    Label(T("skill."+s.Id)+"  /  "+T("special."+s.Id),126,y+49,545,Forest);
+                    Label(T("meet."+s.Id),126,y+47,545,Forest);
                     if (group.Count > 0) Button(682,y+23,141,46,$"{T("roster")}  {group.Count}",()=> Select(group[0]));
                     else Label(T("unseen"),682,y+30,141,Ink,true);
                     y+=102;
@@ -233,7 +233,8 @@ public sealed partial class ModEntry
                     b.Draw(sheet,Box(30,106,134,107),Frame(22+(int)(Now/450)%2,Row(buddy)),Color.White);
                     Label(mod.NameOf(buddy)+(buddy.Star ? "  "+T("star") : ""),28,211,141,Ink,true);
                     Label(T("mood."+buddy.Feeling())+"    "+T("love")+" "+buddy.Affection+"/100    "+
-                        T(buddy.Keeper==Game1.player.UniqueMultiplayerID ? "remembers" : "visit"),178,109,629,Forest);
+                        T("meet.visits")+" "+(buddy.Memory(LocalOwner)?.Visits??0)+"    "+
+                        T("meet.care")+" "+(buddy.Memory(LocalOwner)?.Care??0),178,109,629,Forest);
                     Label(T("skill."+buddy.SpeciesId)+"   "+T("special."+buddy.SpeciesId),178,142,638,Ink);
                     var owned=new[]{buddy.Lodge,buddy.Tower,buddy.Pool};
                     for (int i=0;i<3;i++)
@@ -247,7 +248,19 @@ public sealed partial class ModEntry
                     }
                 }
                 else Label(T("search"),44,153,758,Forest,true);
-                Label(hint ?? T("habitatHelp"),30,256,795,Ink);
+                bool replay=buddy!=null && buddy.CanRevisit && (buddy.ManagedBy(LocalOwner) || buddy.Visit!=null);
+                if (replay && buddy!=null)
+                {
+                    if (buddy.Visit?.Party.Contains(LocalOwner)==true)
+                    {
+                        Button(587,253,113,41,T("meet.respond"),()=>Run(Command.Respond,buddy.Id),true);
+                        Button(706,253,125,41,T("meet.leave"),()=>Run(Command.StopVisit,buddy.Id));
+                    }
+                    else Button(587,253,244,41,T(buddy.Visit==null ? "meet.again" : "meet.join"),
+                        ()=>Run(Command.Meet,buddy.Id),true,mod.VisitLabel(buddy));
+                }
+                Label(hint ?? (buddy==null ? T("habitatHelp") : buddy.Visit!=null ? mod.VisitLabel(buddy) :
+                    T("home."+buddy.SpeciesId)),30,256,replay ? 543 : 795,Ink);
                 var earned=mod.state.Badges;
                 Label(T("achievements")+"   "+earned.Count+" / 8",30,296,795,Forest);
                 foreach (var badge in Enum.GetValues<Badge>())
@@ -279,13 +292,13 @@ public sealed partial class ModEntry
                 Fill(306,99,2,466,Paper);
                 b.Draw(sheet,Box(331,a.CanOffer() ? 173 : 135,a.CanOffer() ? 108 : 134,a.CanOffer() ? 72 : 105),Frame(mod.StationaryFrame(a),Row(a)),Color.White);
                 Label($"{mod.NameOf(a)}   {T("species."+a.SpeciesId)}   {T(a.Female?"female":"male")}   {a.Age} {T("days")}",326,94,485,Ink);
-                Meter("trust",a.Trust,135,new Color(209,90,68));
+                Meter("trust",a.Welcoming ? 100 : a.Trust,135,new Color(209,90,68));
                 Meter("full",a.Fullness,170,new Color(217,137,29));
                 Meter("energy",a.Energy,205,new Color(59,142,106));
                 Label($"{mod.MapLabel(a)}  ({a.Position.X}, {a.Position.Y})   {T(a.Performing ? "habit."+a.SpeciesId : "ai."+a.Action)}   {T("trait."+a.Nature)}",326,244,495,Forest);
-                Label($"{T(a.Fur.ToString())}   W{a.White} G{a.Gold}   {T("parents")} {a.Mother}/{a.Father}   Lv.{a.Rank}   {T("bond")} {a.Bond}/12",326,276,495,Ink);
-                Label(a.Settled ? $"{T(a.Enclosed?"pen":"den")} ({a.Anchor.X},{a.Anchor.Y})  {a.Area}/25   {T("post")} {(a.Post?"+":"-")}    {T("bed")} {(a.Bedding?"+":"-")}" : T(a.Tame?"readyHome":"wild"),326,308,495,Ink);
-                Label(a.Due>0 ? $"{T("due")} {a.Due-a.Day}" : a.RestUntil>a.Day ? $"{T("rest")} {a.RestUntil-a.Day}" :
+                Label($"{T(a.CoatLabel())}   W{a.White} G{a.Gold}   {T("parents")} {a.Mother}/{a.Father}   Lv.{a.Rank}   {T("bond")} {a.Bond}/12",326,276,495,Ink);
+                Label(!a.Tame ? mod.VisitLabel(a) : a.Settled ? $"{T(a.Enclosed?"pen":"den")} ({a.Anchor.X},{a.Anchor.Y})  {a.Area}/25   {T("post")} {(a.Post?"+":"-")}    {T("bed")} {(a.Bedding?"+":"-")}" : T(a.Tame?"readyHome":"wild"),326,308,495,Ink);
+                Label(!a.Tame ? T("meet.visits")+" "+(a.Memory(LocalOwner)?.Visits??0)+"    "+T("meet.care")+" "+(a.Memory(LocalOwner)?.Care??0) : a.Due>0 ? $"{T("due")} {a.Due-a.Day}" : a.RestUntil>a.Day ? $"{T("rest")} {a.RestUntil-a.Day}" :
                     T(a.LastFed==a.Day?"fedToday":"meal"),326,340,495,Forest);
                 void Do(Command c,int col,int row,string label,string help) =>
                     Button(326+126*col,384+64*row,119,56,T(label),()=>Run(c,a.Id),c==Command.Follow && a.Following,T(help));
@@ -294,7 +307,20 @@ public sealed partial class ModEntry
                     Do(Command.Pet,0,0,"petKey","noPet");
                     Do(Command.Feed,1,0,"feedKey","meal");
                 }
-                else Button(326,384,245,56,T("feedKey"),()=>Run(Command.Feed,a.Id),false,T("meal"));
+                else
+                {
+                    bool participating=a.Visit?.Party.Contains(LocalOwner)==true;
+                    var action=a.Welcoming ? Command.Accept : participating ? Command.Respond : Command.Meet;
+                    string key=a.Welcoming ? "meet.accept" : participating ? "meet.respond" :
+                        a.Visit==null ? "meet.start" : "meet.join";
+                    Button(326,384,245,56,T(key),()=>Run(action,a.Id),true,mod.VisitLabel(a));
+                    if (a.Welcoming && !a.Shared && a.Favorite()==LocalOwner)
+                        Button(326,448,245,56,T("meet.pass"),()=>Run(Command.Pass,a.Id),false,T("meet.passHelp"));
+                    else if (participating)
+                        Button(326,448,245,56,T("meet.cancel"),()=>Run(Command.StopVisit,a.Id));
+                    else if (!a.Welcoming && a.Visit==null)
+                        Button(326,448,245,56,T("feedKey"),()=>Run(Command.Feed,a.Id),false,T("meal"));
+                }
                 if (!a.Settled && a.Map==Here && !a.Waiting && mod.config.TrackSeconds>0)
                 {
                     bool tracking=mod.trail.Active(a,Here,Environment.TickCount64);
@@ -318,14 +344,14 @@ public sealed partial class ModEntry
                     else Do(Command.Name,1,1,"rename","nameError");
                     Do(Command.Home,0,1,a.Settled?"move":"den","homeHelp");
                 }
-                Label(T("mood."+a.Feeling())+"   "+T("love")+" "+a.Affection+"   "+T("skill."+a.SpeciesId)+(a.Star ? "   "+T("star") : ""),326,514,495,Forest);
+                Label(!a.Tame ? T("home."+a.SpeciesId) : T("mood."+a.Feeling())+"   "+T("love")+" "+a.Affection+"   "+T("skill."+a.SpeciesId)+(a.Star ? "   "+T("star") : ""),326,514,495,Forest);
                 if (a.CanOffer() && (a.ManagedBy(LocalOwner) || a.Offered))
                 {
                     var transfer=a.Owner!=LocalOwner ? Command.Adopt : a.Offered ? Command.Cancel : Command.Offer;
                     Button(323,133,147,40,T("give."+transfer),()=>Run(transfer,a.Id),a.Offered,T("giveHelp"));
                 }
                 var owner=a.Owner==0 ? Game1.MasterPlayer : Game1.getOnlineFarmers().FirstOrDefault(p=>p.UniqueMultiplayerID==a.Owner);
-                string help=!a.Tame ? T("rosterHelp") : a.Offered ? T("offered") :
+                string help=!a.Tame ? T(a.Welcoming ? "meet.priority" : "rosterHelp") : a.Offered ? T("offered") :
                     a.ManagedBy(LocalOwner) ? T("myPet") : T("belongs")+(owner?.Name ?? T("offline"));
                 Label(hint ?? help,326,549,496,Ink);
             }

@@ -38,16 +38,16 @@ Test("One fish per day, including at diagonal boundary", a =>
     a.Advance(tiger, 5);
     Check(a.Feed(tiger, near, true) == Meal.AlreadyFed && a.Fullness == 85 && a.Trust == 25);
 });
-Test("Four days to tame, bounded stats and permanent bond", a =>
+Test("Fish alone never tame, including after repeated dawns", a =>
 {
     for (int i=0; i<8; i++)
     {
         a.Advance(tiger, 5+i);
-        Check(a.Feed(tiger, near, true) == (i == 3 ? Meal.Tamed : Meal.Fed));
-        Check(a.Trust == Math.Min(100, (i+1)*25) && a.Fullness <= 100);
+        Check(a.Feed(tiger, near, true) == Meal.Fed);
+        Check(a.Trust == Math.Min(40, (i+1)*25) && a.Fullness <= 100);
     }
     a.Advance(tiger, 30);
-    Check(a.Tame && a.Fullness == 0);
+    Check(!a.Tame && a.Fullness == 0 && !a.Welcoming);
 });
 Test("Growth threshold and backward day guard", a =>
 {
@@ -114,7 +114,7 @@ Test("Second species rules do not depend on tiger thresholds", a =>
     a.Advance(other,6);
     Check(a.Fullness == 40);
     a.Feed(other,near,true);
-    Check(a.Trust == 50);
+    Check(a.Trust == 40);
 });
 Test("Navigates around a wall without crossing it", a =>
 {
@@ -134,7 +134,9 @@ Test("Discovery through adulthood and resettlement", a =>
     for (int day=5; day<=19; day++)
     {
         a.Advance(tiger, day);
-        Check(a.Feed(tiger,a.Position,true) is Meal.Fed or Meal.Tamed);
+        Check(a.Feed(tiger,a.Position,true)==Meal.Fed);
+        if (day==5 || day==6) CompleteVisit(a,0);
+        if (day==6) Check(a.Accept(0,a.Position));
         if (day == 8) Check(a.SetHome(far, _ => true));
         for (int i=0; i<10; i++) Think(a);
         a = JsonSerializer.Deserialize<Animal>(JsonSerializer.Serialize(a))!;
@@ -169,7 +171,7 @@ Test("Refuses incompatible versions and duplicate identifiers", a =>
     var r=PairOfAdults();
     r.Schema=99;
     Check(!r.Valid());
-    r.Schema=7;
+    r.Schema=8;
     r.Animals[1].Id=1;
     Check(!r.Valid());
 });
@@ -561,7 +563,7 @@ Test("Upgrade RC2 records and reject unknown schemas", _ =>
     old.Quarry=near;
     old.HuntDay=20;
     var r=Reserve.FromV3(old);
-    Check(r.Schema==7 && r.Animals[0].Map=="Forest" && r.Animals[0].SpeciesId=="lion");
+    Check(r.Schema==8 && r.Animals[0].Map=="Forest" && r.Animals[0].SpeciesId=="lion");
     Check(r.Valid() && r.Quarry==null && r.HuntDay==20);
     try { Reserve.FromV3(r); Check(false); } catch(InvalidDataException) {}
 });
@@ -689,7 +691,7 @@ Test("RC3 migration and dungeon snapshot retain all team members and roles", _ =
     var old=Team();
     old.Schema=4;
     var r=Reserve.FromV4(old);
-    Check(r.Schema==7 && r.Valid() && r.Animals.All(a=>a.Role==MineRole.Guard));
+    Check(r.Schema==8 && r.Valid() && r.Animals.All(a=>a.Role==MineRole.Guard));
     var scout=r.Animals[1];
     scout.SwitchRole();
     scout.Arrive("UndergroundMine5",origin,near);
@@ -708,14 +710,14 @@ Test("RC4 reserve migration retains den, bond, pregnancy and role", a =>
     Check(r.Pair(r.Animals[0])==PairResult.Ready);
     r.Animals[1].Bond=9; r.Animals[1].Role=MineRole.Scout;
     var next=Reserve.FromV5(JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(r))!);
-    Check(next.Schema==7 && next.Valid() && next.Animals[1].Role==MineRole.Scout);
+    Check(next.Schema==8 && next.Valid() && next.Animals[1].Role==MineRole.Scout);
     Check(next.Animals[1].Affection==38 && next.Animals[0].Due==25);
     Check(next.Dawn(25,random)==1 && next.Dawn(25,random)==0);
     Check(next.Badges.Contains(Badge.Family));
 });
-Test("Unsupported schemas cannot be accepted as v5 or saved as v7", a =>
+Test("Unsupported schemas cannot be accepted as v5 or saved as v8", a =>
 {
-    foreach (var schema in new[]{-1,0,1,2,3,4,6,8,99})
+    foreach (var schema in new[]{-1,0,1,2,3,4,6,7,9,99})
     {
         var old=Team(); old.Schema=schema;
         try { Reserve.FromV5(old); Check(false); } catch (InvalidDataException) {}
@@ -882,7 +884,7 @@ Test("v6 caretaker has no claim to legacy animals", _ =>
 {
     var old=Team(); old.Schema=6; old.Animals[0].Keeper=-44;
     var r=Reserve.FromV6(JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(old))!);
-    Check(r.Valid() && r.Schema==7 && r.Animals.All(a=>a.ManagedBy(0)));
+    Check(r.Valid() && r.Schema==8 && r.Animals.All(a=>a.ManagedBy(0)));
     Check(r.Animals[0].Keeper==-44 && !r.Animals[0].ManagedBy(-44));
 });
 Test("Malformed or newer records cannot replace the v7 reserve", _ =>
@@ -998,7 +1000,7 @@ Test("Fish right-click feeds within three tiles and never feeds twice", a =>
 Test("Quick pet requires an eligible hand, tame animal and two tiles", a =>
 {
     Interaction Click(bool hand,Tile t)=>CompanionClick.Resolve(a,"Forest",t,false,true,false,hand,5);
-    Check(Click(true,near)==Interaction.Guide);
+    Check(Click(true,near)==Interaction.Meet);
     a.Trust=100;
     Check(Click(false,near)==Interaction.Guide && Click(true,far)==Interaction.None);
     Check(Click(true,near)==Interaction.Pet && a.Pet("Forest",near,5));
@@ -1213,19 +1215,20 @@ Test("Morning wildcats hand off to the cougar and wolf at 16:00", _ =>
     foreach(var s in Species.All)
         Check(!Species.All.Any(other=>s!=other && s.Habitat==other.Habitat && s.Start<other.End && s.End>other.Start));
 });
-Test("Both new species tame on schedule and use distinct skills", _ =>
+Test("Both new species require their encounter and use distinct skills", _ =>
 {
     foreach(var species in new[]{Species.Lynx,Species.Manul})
     {
         var r=new Reserve();
         var cat=r.Discover(1,origin,species)!;
-        int meals=species==Species.Lynx ? 5 : 4;
-        for(int i=1;i<=meals;i++)
+        for(int i=1;i<=2;i++)
         {
             cat.Advance(species,i);
-            Check(cat.Feed(species,near,true)==(i==meals ? Meal.Tamed : Meal.Fed));
+            Check(cat.Feed(species,near,true)==Meal.Fed);
             Check(cat.Feed(species,near,true)==Meal.AlreadyFed);
+            CompleteVisit(cat,0);
         }
+        Check(cat.Accept(0,cat.Position));
         Check(cat.Tame && r.Valid());
         var hit=Skills.Plan(cat,false,false,99);
         if(species==Species.Lynx) Check(Skills.Stride(cat.SpeciesId)==2 && hit.Bonus==3 && hit.StunMs==550);
@@ -1241,9 +1244,193 @@ Test("Existing v7 explorer keeps their badge and old sprite rows stay fixed", _ 
     r.UpdateJournal();
     Check(!r.Badges.Contains(Badge.Explorer));
     r.Badges.Add(Badge.Explorer);
-    var old=JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(r))!;
+    r.Schema=7;
+    var old=Reserve.FromV7(JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(r))!);
     old.UpdateJournal();
     Check(old.Valid() && old.Badges.Contains(Badge.Explorer));
+});
+void CompleteVisit(Animal a,long owner,long? helper=null)
+{
+    bool Free(Tile t)=>t.X>0 && t.Y>0;
+    Surroundings Sense(Tile t)=>Surroundings.Open;
+    Tile spot=a.Position with { X=a.Position.X-2 };
+    var party=new Dictionary<long,Tile>{{owner,spot}};
+    Check(a.Meet(owner,spot,Free,Sense)=="meet."+a.SpeciesId);
+    if (helper.HasValue)
+    {
+        Check(a.Meet(helper.Value,spot,Free,Sense)=="meet.joined");
+        party[helper.Value]=spot;
+    }
+    for (int n=0;n<40 && a.Visit is Encounter v;n++)
+    {
+        Check(a.RelationsValid());
+        var at=a.Position;
+        var mark=v.Mark;
+        var beside=at with { X=at.X-1 };
+        party[owner]=a.SpeciesId switch
+        {
+            "lynx" when v.Stage==0=>at with { X=at.X-4 },
+            "manul"=>at with { X=at.X-5 },
+            "wolf" or "leopard" or "lynx"=>beside,
+            "snow"=>spot,
+            "bear" when v.Stage==2=>beside,
+            "fox" when v.Stage==1=>beside,
+            _=>mark
+        };
+        if (a.SpeciesId is "cougar" or "bear" or "leopard" or "fox" or "lion" or "jaguar" or "lynx")
+            a.Respond(owner,party[owner],Free,Sense);
+        if (helper.HasValue && a.SpeciesId=="manul") party[helper.Value]=party[owner];
+        if (a.Visit!=null) a.Observe(party,Free,Sense);
+    }
+    Check(a.Visit==null && a.Memory(owner)?.LastVisit==a.Day);
+}
+foreach (var s in Species.All)
+{
+    Test("Encounter, daily limits, ownership and farm routine "+s.Id, a=>
+    {
+        a.SpeciesId=s.Id;
+        Check(a.Meet(-39,new Tile(1,1),_=>true,_=>0)=="meet.near");
+        for (int d=5;d<=7;d++)
+        {
+            a.Advance(s,d);
+            CompleteVisit(a,-39);
+            Check(a.RelationsValid() && a.Trust==Math.Min(99,40*(d-4)));
+            Check(a.Memory(-39)?.Visits==d-4 && !a.Tame);
+            if (d!=7) Check(a.Meet(-39,a.Position,_=>true,_=>0)=="meet.tomorrow");
+        }
+        Check(a.Welcoming && !a.Accept(0,a.Position) && a.Accept(-39,a.Position));
+        Check(!a.Accept(0,a.Position) && a.ManagedBy(-39) && a.RelationsValid());
+        Check(a.SetHome(origin,_=>true));
+        Check(a.FarmHabit(near,-39,null,_=>true,_=>Surroundings.Open,new AlwaysCall()));
+        Check(a.Ritual==4);
+        for(int t=0;t<4;t++) Check(a.FarmHabit(near,-39,null,_=>true,_=>0,new AlwaysCall()));
+        Check(a.Ritual==0 && a.Position.Distance(origin)<=s.Radius);
+    });
+}
+Test("Two farmers share credit, feeding cannot steal, owner can pass", a=>
+{
+    a.SpeciesId="manul";
+    CompleteVisit(a,-88,0);
+    Check(a.Memory(0)?.Visits==1 && a.Memory(-88)?.Visits==1);
+    a.Advance(a.Kind(),6);
+    CompleteVisit(a,-88);
+    Check(a.Feed(a.Kind(),near,true)==Meal.Fed && a.Welcoming);
+    Check(!a.Pass(0) && !a.Accept(0,near) && a.Pass(-88));
+    Check(!a.Pass(-88) && a.Accept(0,near) && !a.Accept(-88,near));
+    Check(a.RelationsValid());
+});
+Test("Leaving, timeout, interruption, no free site and midnight give no free trust", a=>
+{
+    Check(a.Meet(0,near,_=>false,_=>0)=="meet.room");
+    a.Meet(0,near,_=>true,_=>0);
+    Check(a.Feed(tiger,near,true)==Meal.Busy && a.LastFed==-1);
+    a.Meet(-25,near,_=>true,_=>0);
+    a.Leave(0);
+    Check(a.Visit!.Party.SequenceEqual(new long[]{-25}));
+    a.Observe(new Dictionary<long,Tile>(),_=>true,_=>0);
+    Check(a.Visit==null && a.Trust==0);
+    a.SpeciesId="manul";
+    a.Meet(0,near,_=>true,_=>0);
+    for (int i=0;i<60;i++) a.Observe(new Dictionary<long,Tile>{{0,near}},_=>true,_=>0);
+    Check(a.Visit==null && a.Trust==0);
+    a.Meet(0,near,_=>true,_=>0);
+    a.Advance(a.Kind(),6);
+    Check(a.Visit==null && a.Trust==0 && a.Friends.Count==0);
+});
+Test("Saves retain prior trust and protect invitations for two days", a=>
+{
+    a.Id=1; a.Trust=78;
+    var old=new Reserve{ Schema=7, Animals=new(){a} };
+    var migrated=Reserve.FromV7(old);
+    Check(migrated.Valid() && a.Trust==78 && !a.Welcoming);
+    CompleteVisit(a,-2);
+    var loaded=JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(migrated))!;
+    var cat=loaded.Animals[0];
+    Check(loaded.Valid() && cat.Welcoming && !cat.CanAccept(0));
+    cat.Advance(tiger,6); Check(!cat.CanAccept(0));
+    cat.Advance(tiger,7); Check(cat.Accept(0,near));
+    Check(loaded.Valid());
+});
+Test("Malformed visits cannot replace a synchronized snapshot", a=>
+{
+    a.Id=1;
+    var old=new Reserve{Animals=new(){a}};
+    var changed=JsonSerializer.Deserialize<Animal>(JsonSerializer.Serialize(a))!;
+    changed.Meet(0,near,_=>true,_=>0);
+    var patch=new Movement {Revision=1,Changed=new(){changed}};
+    Check(patch.TryApply(old,out var next) && next.Animals[0].Visit!=null);
+    changed.Visit!.Party.Add(0);
+    Check(!patch.TryApply(old,out _) && old.Animals[0].Visit==null);
+    changed.Visit=null;
+    changed.Friends.Add(new Acquaintance{Visits=-1});
+    Check(!patch.TryApply(old,out _));
+    old.Schema=9;
+    try {Reserve.FromV7(old); Check(false);} catch(InvalidDataException) {}
+    Check(old.Schema==9);
+});
+Test("Concurrent start joins once, stale answers and previous rounds are refused", a=>
+{
+    a.SpeciesId="cougar";
+    Check(a.MatchesVisit(0,-1,true));
+    a.Meet(0,near,_=>true,_=>0);
+    Check(a.MatchesVisit(0,-1,true) && !a.MatchesVisit(0,-1,false));
+    a.Meet(-1,near,_=>true,_=>0);
+    long round=a.MeetingNumber;
+    a.Respond(-1,a.Visit!.Mark,_=>true,_=>0);
+    Check(!a.MatchesVisit(round,0,false));
+    a.StopVisit();
+    Check(!a.MatchesVisit(round,0,true));
+});
+Test("A settled companion can revisit without changing owner or trust",a=>
+{
+    a.Id=1; a.Trust=100; a.Owner=-3;
+    Check(a.SetHome(origin,_=>true));
+    var r=new Reserve{Animals=new(){a}};
+    a.Meet(-3,near,_=>true,_=>0);
+    Check(r.Valid() && !a.CanOffer() && !a.Offer(-3,true) && !a.SetHome(near,_=>true));
+    Check(r.Toggle(a,"Farm",false,-3)==TeamResult.Ineligible);
+    a.StopVisit();
+    CompleteVisit(a,-3,0);
+    Check(a.Trust==100 && a.Owner==-3 && a.Affection==6 && a.CanOffer() && r.Valid());
+    Check(a.Memory(0)?.Visits==1 && !a.Pass(0) && !a.Accept(0,near));
+});
+Test("A cub imitates a nearby parent one beat later, never a stranger",a=>
+{
+    var mother=new Animal { Id=1, Age=25, Trust=100, Position=near, Settled=true,
+        FacingLeft=true, HabitTicks=1, Action=Activity.Rest };
+    a.Trust=100;
+    a.SetHome(origin,_=>true);
+    Check(!a.Imitate(mother));
+    a.Mother=1;
+    Check(a.Imitate(mother) && a.HabitTicks==2 && a.FacingLeft);
+    Check(!a.Imitate(mother));
+    a.HabitTicks=0; a.Age=30;
+    Check(!a.Imitate(mother));
+});
+Test("Manul waits for all participants and the leader can leave",a=>
+{
+    a.SpeciesId="manul";
+    a.Meet(0,near,_=>true,_=>0);
+    a.Meet(-7,near,_=>true,_=>0);
+    var players=new Dictionary<long,Tile>{{0,far},{-7,near}};
+    for(int i=0;i<8;i++) a.Observe(players,_=>true,_=>0);
+    Check(a.Visit!=null && a.Trust==0);
+    players.Remove(0);players[-7]=far;
+    for(int i=0;i<7;i++) a.Observe(players,_=>true,_=>0);
+    Check(a.Visit==null && a.Trust==40 && a.Memory(0)==null && a.Memory(-7)!.Visits==1);
+});
+Test("Silver lynx label preserves all inherited colors and sprite slots", a=>
+{
+    Check(a.CoatLabel()=="Amber");
+    a.SpeciesId="lynx";
+    Check(a.CoatLabel()=="Silver" && a.Fur==Coat.Amber);
+    foreach(int white in new[]{1,2})
+    foreach(int gold in new[]{1,2})
+    {
+        a.White=white; a.Gold=gold;
+        Check(a.CoatLabel()==new[]{"Silver","Snow","Honey","Pearl"}[(int)a.Fur]);
+        Check(a.Kind().ArtRow(a.Adult,false,a.Fur)==89+(int)a.Fur);
+    }
 });
 Console.WriteLine($"{passes} scenarios passed.");
 

@@ -8,7 +8,7 @@ public sealed partial class Animal
     public bool Offered { get; set; }
 
     public bool OwnershipValid() => (Tame || Owner==0) && (!Offered || CanOffer());
-    public bool CanOffer() => Tame && Settled && !Following && Due==0;
+    public bool CanOffer() => Visit==null && Tame && Settled && !Following && Due==0;
     public bool ManagedBy(long farmer) => Tame && Owner==farmer;
 
     public bool Offer(long farmer,bool offer)
@@ -33,7 +33,7 @@ public sealed partial class Reserve
     {
         if (old.Schema!=6 || old.Animals.Any(a=>a.Owner!=0 || a.Offered))
             throw new InvalidDataException("Unsupported v6 save");
-        old.Schema=7;
+        old.Schema=8;
         if (!old.Valid()) throw new InvalidDataException("Invalid v6 reserve");
         return old;
     }

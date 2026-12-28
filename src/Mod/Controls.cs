@@ -9,7 +9,7 @@ namespace StardewWildlands;
 
 public sealed partial class ModEntry
 {
-    private enum Command { Feed, Pet, Home, Improve, Breed, Follow, Hunt, Play, Recall, Name, Rally, Lodge, Tower, Pool, Role, Offer, Cancel, Adopt }
+    private enum Command { Feed, Pet, Home, Improve, Breed, Follow, Hunt, Play, Recall, Name, Rally, Lodge, Tower, Pool, Role, Offer, Cancel, Adopt, Meet, Respond, Accept, Pass, StopVisit }
 
     private Rectangle Paw => new(Math.Clamp(config.PawX,0,Math.Max(0,Game1.uiViewport.Width-52)),
         Math.Clamp(config.PawY,0,Math.Max(0,Game1.uiViewport.Height-52)),52,52);
@@ -49,7 +49,19 @@ public sealed partial class ModEntry
             var cursor=mouse ? e.Cursor.Tile : e.Cursor.GrabTile;
             var at=new Tile((int)cursor.X,(int)cursor.Y);
             cursor=new Vector2(at.X,at.Y);
-            if (Player.Distance(at)>5) return;
+            if (Player.Distance(at)>7) return;
+            if (mouse && config.QuickCare && state.Animals.FirstOrDefault(a=>a.Map==Here &&
+                a.Visit is Encounter v && v.Party.Contains(LocalOwner) && v.Mark==at && a.Prop()!=null) is Animal marked &&
+                Game1.currentLocation.isTileOnMap(cursor) && !Game1.currentLocation.objects.ContainsKey(cursor) &&
+                !(Game1.currentLocation.terrainFeatures.TryGetValue(cursor,out var ground) &&
+                  ground is StardewValley.TerrainFeatures.HoeDirt { crop: not null }) &&
+                !Game1.currentLocation.isActionableTile(at.X,at.Y,Game1.player) &&
+                Game1.currentLocation.isCharacterAtTile(cursor)==null)
+            {
+                Helper.Input.Suppress(e.Button);
+                Execute(Command.Respond,marked.Id);
+                return;
+            }
             var (target,den)=mouse ? HitTest(e.Cursor.AbsolutePixels) : AtTile(at);
             if (target==null) return;
             var action=CompanionClick.Resolve(target,Here,Player,den,mouse && config.QuickCare,Fish,
@@ -62,10 +74,16 @@ public sealed partial class ModEntry
                 map.terrainFeatures.TryGetValue(cursor,out var feature) &&
                 feature is StardewValley.TerrainFeatures.HoeDirt { crop: not null }) return;
             SelectTarget(target.Id);
-            if (action is Interaction.Pet or Interaction.Feed)
+            if (action is Interaction.Pet or Interaction.Feed or Interaction.Meet or Interaction.Accept or Interaction.Respond)
             {
                 Helper.Input.Suppress(e.Button);
-                Execute(action==Interaction.Feed ? Command.Feed : Command.Pet,target.Id);
+                var cmd=action switch
+                {
+                    Interaction.Feed=>Command.Feed, Interaction.Pet=>Command.Pet,
+                    Interaction.Accept=>Command.Accept,
+                    _=>target.Visit?.Party.Contains(LocalOwner)==true ? Command.Respond : Command.Meet
+                };
+                Execute(cmd,target.Id);
                 return;
             }
         }
@@ -152,6 +170,9 @@ public sealed partial class ModEntry
         long owner=OwnerOf(who);
         var item=who.ActiveObject;
         bool mining=Dungeon(map) || Expedition.Entrance(here);
+        if (command is Command.Meet or Command.Respond or Command.Accept or Command.Pass or Command.StopVisit)
+            return VisitCommand(who,command,a);
+        if (a.Visit!=null) return "Busy";
         if (command is not (Command.Pet or Command.Feed or Command.Adopt) && !a.ManagedBy(owner))
             return a.Tame ? "notYours" : "wild";
         if (a.Offered && command is not (Command.Pet or Command.Feed or Command.Cancel or Command.Adopt))
@@ -225,6 +246,7 @@ public sealed partial class ModEntry
             case Command.Pet:
                 if (!a.Pet(here,player,Today)) return "noPet";
                 a.Keeper=who.UniqueMultiplayerID;
+                a.NoticeCare(owner);
                 return "pet";
             case Command.Hunt:
                 if (here!="Forest" || Game1.timeOfDay>=2100) return "noHunt";
@@ -234,13 +256,13 @@ public sealed partial class ModEntry
             case Command.Feed:
                 if (here!=a.Map || a.Waiting) return "differentMap";
                 var meal=a.Feed(a.Kind(),player,item is { Category: StardewValley.Object.FishCategory, Stack: >0 });
-                if (meal is Meal.Fed or Meal.Tamed)
+                if (meal==Meal.Fed)
                 {
-                    if (meal==Meal.Tamed) a.Owner=owner;
+                    a.NoticeCare(owner);
                     a.Keeper=who.UniqueMultiplayerID;
                     cost=1;
                 }
-                return meal.ToString();
+                return meal==Meal.Fed && a.Welcoming ? "meet.invite" : meal.ToString();
             default: return "unavailable";
         }
     }

@@ -132,6 +132,18 @@ public sealed partial class ModEntry
             if (a.SpeciesId=="bear") scale*=1.08f;
             Sprite(frame,Row(a),pos,scale,flip,ground+1,target:a.Id);
             CheckCall(a,frame);
+            if (a.Visit is Encounter visit && a.Prop() is FieldProp prop)
+            {
+                var marker=Center(visit.Mark);
+                if (a.SpeciesId=="leopard" || visit.Mark==a.Position) marker.Y-=scale*26;
+                marker.Y-=3*(float)Math.Sin(animationMs/200);
+                if (prop==FieldProp.Acorn) marker.Y-=72;
+                Sprite(prop==FieldProp.Feather ? 2 : 17+(int)prop,60,marker,3.4f,
+                    ground:Math.Max(ground,Center(visit.Mark).Y)+50);
+            }
+            else if (a.Welcoming && Player.Distance(a.Position)<=5) Sprite(27,60,pos-new Vector2(0,scale*26),2.6f,ground:ground+5);
+            else if (a.Keepsake() is FieldProp keepsake)
+                Sprite(17+(int)keepsake,60,Center(a.InterestPoint)+new Vector2(-18,4),2.4f,ground:ground+3);
             if (a.Star)
             {
                 float glow=(float)Math.Sin(Now/300+a.Id);
@@ -160,8 +172,36 @@ public sealed partial class ModEntry
 
     private void DrawPaw(object? sender, RenderedHudEventArgs e)
     {
-        if (!config.ShowPaw || !HudAvailable()) return;
+        if (!HudAvailable()) return;
         var b = e.SpriteBatch;
+        if (state.Animals.Find(a=>a.Map==Here && a.Visit?.Party.Contains(LocalOwner)==true) is Animal animal &&
+            animal.Visit is Encounter visit)
+        {
+            int w=Math.Max(190,Math.Min(706,Game1.uiViewport.Width-350));
+            int x=(Game1.uiViewport.Width-w)/2, y=Game1.uiViewport.Width<1100 ? 128 : 16;
+            var panel=new Rectangle(x,y,w,70);
+            b.Draw(Game1.staminaRect,panel,new Color(63,40,36));
+            panel.Inflate(-3,-3);
+            b.Draw(Game1.staminaRect,panel,new Color(255,241,207));
+            string detail=Tr(animal.StepHint());
+            string group=visit.Party.Count>1 ? "   "+Tr("meet.partners")+" "+visit.Party.Count : "";
+            string count=animal.SpeciesId switch
+            {
+                "wolf"=>"   "+visit.Count+"/3", "leopard"=>"   "+visit.Count+"/2",
+                "bear" or "cougar"=>"   "+visit.Stage+"/2", _=>""
+            };
+            string title=Tr("species."+animal.SpeciesId)+"   "+Tr("trust")+" "+animal.Trust+count+group+"   "+(60-visit.Seconds)+"s";
+            void Line(string text,int dy,Color color)
+            {
+                var size=Game1.smallFont.MeasureString(text);
+                float factor=Math.Min(1f,Math.Min((w-32)/Math.Max(size.X,1),28/Math.Max(size.Y,1)));
+                b.DrawString(Game1.smallFont,text,new Vector2(x+(w-size.X*factor)/2,y+dy),color,0,Vector2.Zero,factor,SpriteEffects.None,0);
+            }
+            Line(title,6,new Color(131,71,35));
+            Line(detail,34,new Color(36,78,62));
+            b.Draw(Game1.staminaRect,new Rectangle(x+3,y+64,(w-6)*(60-visit.Seconds)/60,3),new Color(84,142,80));
+        }
+        if (!config.ShowPaw) return;
         var r = Paw;
         bool hover = r.Contains(Game1.getMousePosition(true));
         b.Draw(Game1.staminaRect,r,new Color(70,40,31));

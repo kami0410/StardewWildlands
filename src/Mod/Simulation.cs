@@ -120,7 +120,7 @@ public sealed partial class ModEntry
                 full=true;
                 continue;
             }
-            if (who==null && !night && (pulse+a.Id)%5!=0) continue;
+            if (who==null && a.Visit==null && !night && (pulse+a.Id)%5!=0) continue;
             who ??=Game1.player;
             var local=who.currentLocation;
             var hereName=local.NameOrUniqueName;
@@ -133,7 +133,7 @@ public sealed partial class ModEntry
             if (!a.Waiting) occupied[(previous,from)]--;
             int oldHabit=a.HabitTicks;
             var snapshot=(a.Position,a.Action,a.Map,a.Waiting,a.Cooldown,a.Energy,a.Gesture,a.OreMark,a.ChaseTime,a.LastFind);
-            bool active=a.Playing!=null || a.Following;
+            bool active=a.Playing!=null || a.Following || a.Ritual>0;
             if (a.Cooldown > 0) a.Cooldown--;
             a.OreMark = null;
             if (a.PrepareTravel(hereName,Dungeon(local),night,player))
@@ -158,38 +158,30 @@ public sealed partial class ModEntry
             Surroundings Sense(Tile tile)
             {
                 if (terrain.TryGetValue((map,tile),out var cached)) return cached;
-                var result=Surroundings.None;
-                int open=0;
-                foreach (var n in tile.Neighbors())
-                {
-                    var v=new Vector2(n.X,n.Y);
-                    if (!map.isTileOnMap(v)) continue;
-                    if (map.isWaterTile(n.X,n.Y)) result|=Surroundings.Water;
-                    else if (map.terrainFeatures.TryGetValue(v,out var plant))
-                    {
-                        if (plant is StardewValley.TerrainFeatures.Tree) result|=Surroundings.Tree;
-                        if (plant is StardewValley.TerrainFeatures.Grass) result|=Surroundings.Grass;
-                    }
-                    else if (map.objects.TryGetValue(v,out var item))
-                    {
-                        if (item.isForage()) result|=Surroundings.Forage;
-                    }
-                    else if (map.isTilePassable(v)) open++;
-                }
-                if (open==4) result|=Surroundings.Open;
-                return terrain[(map,tile)]=result;
+                return terrain[(map,tile)]=Surrounding(map,tile);
             }
-            if (here && Work(a, who, map, Free, claimedOre, claimedFoes))
+            if (a.Visit is Encounter visit)
+            {
+                active=true;
+                var present=Present(a,online);
+                var party=visit.Party.Where(present.ContainsKey).ToArray();
+                if (night || !here) a.StopVisit();
+                else if (a.Observe(present,Free,Sense) is string notice) TellParty(party,notice);
+            }
+            else if (here && Work(a, who, map, Free, claimedOre, claimedFoes))
                 a.HabitTicks=0;
             else
             {
                 var friend = !night && a.Settled && !a.Following
-                    ? state.Animals.Where(b => b != a && b.SpeciesId == a.SpeciesId && b.Map == a.Map && !b.Following)
+                    ? state.Animals.Where(b => b != a && (a.SpeciesId=="wolf" || b.SpeciesId==a.SpeciesId) && b.Map==a.Map && b.Settled && !b.Following)
                         .MinBy(b => b.Position.Distance(a.Position)) : null;
                 bool observe=here && !night && !Dungeon(map);
                 if (!observe) a.HabitTicks=0;
                 bool lured=here && Luring(who);
-                bool paused=observe && a.PauseToObserve(player,lured,night,Game1.timeOfDay,
+                if (!observe || lured) a.Ritual=0;
+                bool paused=observe && !lured && ((!a.Adult && a.Mother>0 && state.Animals.Any(a.Imitate)) ||
+                    a.FarmHabit(player,OwnerOf(who),friend,Free,Sense,random));
+                if (!paused) paused=observe && a.PauseToObserve(player,lured,night,Game1.timeOfDay,
                     Sense(a.Position),friend?.Position,random);
                 if (!paused && (night || !a.HomeLife(here ? player : null,who.UniqueMultiplayerID,friend,Free,random)))
                     a.Think(a.Kind(), here ? player : null, lured, night && !a.Following,
@@ -201,7 +193,7 @@ public sealed partial class ModEntry
             if (a.OreMark != null && a.Action == Activity.Rest) a.Action = Activity.Scout;
             occupied[(a.Map,a.Position)]=occupied.GetValueOrDefault((a.Map,a.Position))+1;
             Animate(a, previous, from);
-            if (active || oldHabit!=a.HabitTicks || snapshot!=(a.Position,a.Action,a.Map,a.Waiting,a.Cooldown,a.Energy,a.Gesture,a.OreMark,a.ChaseTime,a.LastFind))
+            if (active || a.Ritual>0 || oldHabit!=a.HabitTicks || snapshot!=(a.Position,a.Action,a.Map,a.Waiting,a.Cooldown,a.Energy,a.Gesture,a.OreMark,a.ChaseTime,a.LastFind))
                 changes.Changed.Add(a);
         }
         if (pulse%10==0 && online.Any(p=>p.currentLocation.NameOrUniqueName=="Farm")) Survey();
@@ -210,7 +202,7 @@ public sealed partial class ModEntry
         {
             full=true;
             if (who==Game1.player) Notify(star,"starlight");
-            else SendTo(who.UniqueMultiplayerID,"notice-v7","starlight");
+            else SendTo(who.UniqueMultiplayerID,"notice-v8","starlight");
             effects[star.Id]=("starlight",Now+2800);
         }
         state.UpdateJournal();
@@ -218,9 +210,9 @@ public sealed partial class ModEntry
         else if (Context.IsMultiplayer && changes.Changed.Count>0)
         {
             changes.Revision=++state.Revision;
-            Helper.Multiplayer.SendMessage(changes,"movement-v7",new[] { ModManifest.UniqueID });
+            Helper.Multiplayer.SendMessage(changes,"movement-v8",new[] { ModManifest.UniqueID });
         }
-        foreach (var d in discoveries) SendTo(d.Player,"found-v7",d.Id);
+        foreach (var d in discoveries) SendTo(d.Player,"found-v8",d.Id);
     }
 
     private bool Work(Animal a, Farmer who, GameLocation map, Func<Tile,bool> free,
@@ -230,7 +222,7 @@ public sealed partial class ModEntry
         void Report(string key)
         {
             if (who==Game1.player) Notify(a,key);
-            else SendTo(who.UniqueMultiplayerID,"notice-v7",key);
+            else SendTo(who.UniqueMultiplayerID,"notice-v8",key);
         }
         if (a.Playing.HasValue)
         {

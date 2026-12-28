@@ -187,6 +187,32 @@ sheet=sheet.resize((1920,5440), Image.Resampling.NEAREST)
 expanded=Image.new("RGBA",(3840,6464))
 expanded.paste(sheet,(0,0))
 sheet=expanded
+# Small field props on unused columns of the existing object strip.
+def prop(i,pattern):
+    colors=dict(k='372432',b='874733',g='428348',l='a7ce56',w='fff8dc',y='ffc454',
+                o='df8336',r='cb4552',p='fc8b78',a='55bfcf',d='345c89',s='795b8b')
+    rows=pattern.split('/')
+    tile=Image.new('RGBA',(40,32))
+    pen=ImageDraw.Draw(tile)
+    pen.ellipse((13,24,27,27),fill=(52,31,39,88))
+    for y,row in enumerate(rows):
+        for x,c in enumerate(row):
+            if c!='.':
+                pen.point((x+20-len(rows[0])//2,y+26-len(rows)),fill='#'+colors[c])
+    sheet.paste(tile.resize((80,64),0),((17+i)*80,60*64))
+prop(0,'.......kkk/.....kkwwk/....kyywwk/...koywyk../..kbywyk.../..kywykk.../.kowykk..../.kwkk....../kk........')
+prop(1,'.....kkkk/..kkkllgk/.klllwggk/kllgwggk./kggwggk../.kwggk.../kkk......')
+prop(2,'k......kkkk../kk...kkwaaak./kakkkwawaaakk/.kdawaaaddkwk/.kdaaddddaaak/kakkkddddkk../kk...kkkk....')
+prop(3,'.....kk..kk.../...kklgkkllk../..kllggggkk.../...kkkgkkk..../.kkk.kbkkk..../kpprkkppprk.../kwprkrwprrbk../krrbkkrrrbk.../.kbkpprkbk..../..kwprrbk...../..krrrbk....../...kkkk.......')
+prop(4,'........kk......../..kk...kok....kk../..kbk.kok..kkkyok./...kokbokkkoybbk../....koyyoybbkkk.../...kyobbkkkk....../.kkobkk.........../kybbk............./.kkk..............')
+prop(5,'....kk.../...kok.../..kkbkk../.koyoyok./.kbyoby k./koyboyobk/kbyoyobok/.kboyobk./..kbbbk../...kkk...'.replace(' ',''))
+prop(6,'.......k......./......kwk....../.......k......./....aaaaaaa..../..adwwwwwwdaa../.awwadddaawwa../aaddaaaaadddaa./.addwwwwwwdda../...adddddda..../.....aaaa......')
+prop(7,'..kk........./.kyyk......../..kkkkkk...../..kwrrppkkk../..kwyyrrpppk./..kwryyrkkk../..kwkkkk...../..kbk......../..kbk......../..kbk......../.koyok......./kbbbbbk......')
+prop(8,'......y...y...../..kg.klkkgk..g../.kllggllllgklgk./klgyyyyyyyyyglgk/kgyywwwwwwwwygkk/.kgyyyyyyyylgk../..kkgglllggkk.../....kkkkkkk.....')
+prop(9,'.....k...../....kwk..../....kyk..../...kyyyk.../.kkyywyykk./kwyywwwyywk/.kkyywyykk./...kyyyk.../....kyk..../....kwk..../.....k.....')
+prop(10,'.kkk..kkk./kpppkkpppk/kpwpppprrk/kpppprrrrk/.kprrrrrk../..krrrrk.../...krrk..../....kk.....')
+
+prop(11,'.....kk..../....kok..../.kkkkbkkkk./kboobobbobk/kbbbbbbbbbk/.kyyyooobk./.kwyyooobk./..kyyoobk../...koobk.../....kkk....')
 for row in range(101):
     if row==60:
         continue

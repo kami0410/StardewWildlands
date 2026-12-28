@@ -35,14 +35,16 @@ public sealed partial class Animal
     public int White { get; set; } = 1;
     public int Gold { get; set; } = 1;
     public Coat Fur => (Coat)((White == 2 ? 1 : 0) + (Gold == 2 ? 2 : 0));
+    public string CoatLabel() => SpeciesId=="lynx" && Fur==Coat.Amber ? "Silver" : Fur.ToString();
     public bool Adult => Age >= Kind().AdultDays;
     public bool Equipped => Post && Bedding && Area >= Kind().MinimumArea;
-    public bool Fit => Adult && Settled && !Following && Fullness >= 60 && Tame;
+    public bool Fit => Visit==null && Adult && Settled && !Following && Fullness >= 60 && Tame;
     public bool CanWork => !Waiting && Adult && Following && Settled && Fullness >= 20 && Energy >= WorkCost && Cooldown == 0;
     public int Rank => Math.Min(5, Skill / 5);
 
     public void Recall()
     {
+        Ritual=0;
         HabitTicks=0;
         EndPlay();
         Waiting = false;
@@ -56,7 +58,7 @@ public sealed partial class Animal
 
     public bool Pet(string map, Tile tile, int day)
     {
-        if (Waiting || !Tame || Day != day || PetDay == day || Map != map || tile.Distance(Position) > 2) return false;
+        if (Visit!=null || Waiting || !Tame || Day != day || PetDay == day || Map != map || tile.Distance(Position) > 2) return false;
         PetDay = day;
         Affection = Math.Min(100, Affection + 6);
         HabitTicks=0;
@@ -88,7 +90,7 @@ public sealed partial class Animal
 public sealed partial class Reserve
 {
     public const int Limit = 8;
-    public int Schema { get; set; } = 7;
+    public int Schema { get; set; } = 8;
     public long Revision { get; set; }
     public List<Animal> Animals { get; set; } = new();
     public int HuntDay { get; set; } = -1;
@@ -100,7 +102,7 @@ public sealed partial class Reserve
     public static Reserve FromV4(Reserve old)
     {
         if (old.Schema != 4) throw new InvalidDataException("Unsupported v4 save");
-        old.Schema = 7;
+        old.Schema = 8;
         if (!old.Valid()) throw new InvalidDataException("Invalid v4 reserve");
         return old;
     }
@@ -109,7 +111,7 @@ public sealed partial class Reserve
     {
         if (old.Schema != 3 || old.Animals.Count(a => a.Following) > 1)
             throw new InvalidDataException("Unsupported v3 save");
-        old.Schema = 7;
+        old.Schema = 8;
         old.EndHunt(); // No leader was stored in v3. Preserve the day's quota.
         if (!old.Valid()) throw new InvalidDataException("Invalid v3 reserve");
         return old;
@@ -119,7 +121,7 @@ public sealed partial class Reserve
     {
         if (old.Schema != 2 || old.Animals.Any(a => a.SpeciesId != Species.Tiger.Id))
             throw new InvalidDataException("Unsupported v2 save");
-        old.Schema = 7;
+        old.Schema = 8;
         old.EndHunt();
         if (!old.Valid()) throw new InvalidDataException("Invalid v2 reserve");
         return old;
@@ -140,8 +142,8 @@ public sealed partial class Reserve
 
     public bool Valid()
     {
-        if (Schema != 7 || Revision is < 0 or long.MaxValue || !JournalValid() || Animals == null || Animals.Count > Limit * Species.All.Count ||
-            Animals.Any(a => a == null || a.Version != 1 || !a.LifeValid() || !a.OwnershipValid() || !Species.All.Any(s => s.Id == a.SpeciesId) ||
+        if (Schema != 8 || Revision is < 0 or long.MaxValue || !JournalValid() || Animals == null || Animals.Count > Limit * Species.All.Count ||
+            Animals.Any(a => a == null || a.Version != 1 || !a.LifeValid() || !a.RelationsValid() || !a.OwnershipValid() || !Species.All.Any(s => s.Id == a.SpeciesId) ||
                 a.Bond is < 0 or > 12 || a.Day < 0 || a.Carrying && !a.Playing.HasValue ||
                 a.Playing is Toy toy && (!a.Following || !Enum.IsDefined(toy) || a.SecondsLeft is < 0 or > 30) ||
                 !Enum.IsDefined(a.Role) || a.Waiting && !a.Following ||

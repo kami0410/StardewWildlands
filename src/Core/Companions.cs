@@ -26,7 +26,7 @@ public sealed partial class Animal
         !Tame ? Mood.Wary : Affection >= 60 ? Mood.Devoted :
         PetDay == Day || LastPlay == Day || LastFed == Day ? Mood.Happy : Mood.Content;
 
-    public bool LifeValid() => Affection is >= 0 and <= 100 && Gesture is >= 0 and <= 3 && HabitTicks is >= 0 and <= 2 &&
+    public bool LifeValid() => Ritual is >=0 and <=5 && Affection is >= 0 and <= 100 && Gesture is >= 0 and <= 3 && HabitTicks is >= 0 and <= 2 &&
         ChaseTime is >= 0 and <= 12 && Trail is { Count: <= 6 } && Enum.IsDefined(Action)
         && (!(Tower || Pool) || Lodge) && (!Lodge || Settled);
 
@@ -151,7 +151,7 @@ public sealed partial class Reserve
     public static Reserve FromV5(Reserve old)
     {
         if (old.Schema!=5) throw new InvalidDataException("Unsupported v5 reserve");
-        old.Schema=7;
+        old.Schema=8;
         foreach (var a in old.Animals)
             a.Affection=Math.Min(100,a.Trust/5+2*a.Bond);
         if (!old.Valid()) throw new InvalidDataException("Invalid v5 reserve");

@@ -116,7 +116,7 @@ public sealed partial class ModEntry
         {
             a.LastFind=Today;
             Game1.createItemDebris(ItemRegistry.Create("(O)372"),Center(a.Position),-1,map);
-            if (a.Owner==0) Notify(a,"shore"); else SendTo(a.Owner,"notice-v7","shore");
+            if (a.Owner==0) Notify(a,"shore"); else SendTo(a.Owner,"notice-v8","shore");
         }
         // Single player only: let the native collect method own all inventory and pickup effects.
         if (a.SpeciesId!="cheetah" || !config.AutoPickup || Context.IsMultiplayer) return;

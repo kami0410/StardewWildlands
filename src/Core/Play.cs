@@ -67,10 +67,11 @@ public sealed partial class Reserve
             animal.Recall();
             return TeamResult.Returned;
         }
-        if (!animal.Tame || !animal.Settled || animal.Due > 0 || night || animal.Map != map)
+        if (animal.Visit!=null || !animal.Tame || !animal.Settled || animal.Due > 0 || night || animal.Map != map)
             return TeamResult.Ineligible;
         if (Animals.Count(a => a.Following && a.Owner==owner) >= TeamSize) return TeamResult.Full;
         animal.ChaseTime = 0;
+        animal.Ritual=0;
         animal.Following = true;
         return TeamResult.Joined;
     }
