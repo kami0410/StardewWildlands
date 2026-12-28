@@ -30,7 +30,9 @@ public static class Gait
         ["cougar"]  = new[] { 170,350,580, 430,650,830 },
         ["wolf"]    = new[] { 210,370,550, 410,720,890 },
         ["bear"]    = new[] { 260,510,680, 180,510,700 },
-        ["fox"]     = new[] { 340,690,840, 110,240,480 }
+        ["fox"]     = new[] { 340,690,840, 110,240,480 },
+        ["lynx"]    = new[] { 190,350,620, 260,490,800 },
+        ["manul"]   = new[] { 180,410,730, 170,420,770 }
     };
 
     public static int HabitFrame(string species,int ticks,double elapsed)

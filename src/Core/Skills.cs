@@ -16,11 +16,13 @@ public static class Skills
             "snow" => new(power,400,0,4,false),
             "bear" => new(power,1200,1,0,false),
             "fox" => new(power,350,0,0,false),
+            "lynx" => new(power+3,550,0,0,false),
+            "manul" => new(power,650,1,0,false),
             _ => new(power,0,0,0,false)
         };
     }
 
     public static bool CanExplore(Animal a) => a.Following && a.Adult && !a.Waiting &&
         a.Fullness>=20 && a.Energy>=5 && a.Role!=MineRole.StayClose && a.Playing==null;
-    public static int Stride(string id) => id is "cheetah" or "tiger" or "leopard" ? 2 : 1;
+    public static int Stride(string id) => id is "cheetah" or "tiger" or "leopard" or "lynx" ? 2 : 1;
 }

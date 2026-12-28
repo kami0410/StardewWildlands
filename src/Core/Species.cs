@@ -25,8 +25,12 @@ public sealed record Species(string Id, int AdultDays, int TrustPerMeal, int Dai
         Start:1200, Gestation:6, Power:4, Cost:13, MinimumArea:20);
     public static readonly Species Fox = new("fox",10,25,14,6,"BusStop",9,
         Start:1700, Flight:3, Pursuit:2, Cost:6, MinimumArea:12);
+    public static readonly Species Lynx = new("lynx",12,20,16,6,"Backwoods",10,
+        End:1600, Flight:3, Gestation:5, Pursuit:2, Cost:8, GuardRange:7, MinimumArea:14);
+    public static readonly Species Manul = new("manul",10,25,12,3,"Railroad",11,
+        End:1600, Flight:3, Recovery:75, Gestation:4, Cost:6, GuardRange:4, MinimumArea:12);
     public static readonly IReadOnlyList<Species> All =
-        Array.AsReadOnly(new[] { Tiger, Leopard, Snow, Lion, Jaguar, Cheetah, Cougar, Wolf, Bear, Fox });
+        Array.AsReadOnly(new[] { Tiger, Leopard, Snow, Lion, Jaguar, Cheetah, Cougar, Wolf, Bear, Fox, Lynx, Manul });
 
     public static Species Find(string id) => All.First(s => s.Id == id);
     public static Species? Encounter(string map, int time) =>

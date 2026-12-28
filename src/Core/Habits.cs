@@ -18,7 +18,9 @@ public sealed record Routine(Surroundings Likes, int WalkMs, int RunMs, int Brea
         ["cougar"]  = new(Surroundings.Grass | Surroundings.Tree, 890,630,2900,1700,2100),
         ["wolf"]    = new(Surroundings.None, 810,610,2600,1800,2100),
         ["bear"]    = new(Surroundings.Forage | Surroundings.Tree, 1000,840,4100,1200,1700),
-        ["fox"]     = new(Surroundings.Grass | Surroundings.Forage, 730,550,2100,1700,2100)
+        ["fox"]     = new(Surroundings.Grass | Surroundings.Forage, 730,550,2100,1700,2100),
+        ["lynx"]    = new(Surroundings.Tree | Surroundings.Grass, 830,590,2700,600,1000),
+        ["manul"]   = new(Surroundings.Grass, 970,770,3600,1200,1600)
     };
     public static Routine For(string species) => Profiles[species];
     public bool LikesTile(Surroundings terrain) => (Likes & terrain)!=0;
@@ -72,7 +74,7 @@ public sealed partial class Animal
             int value=Routine.For(SpeciesId).LikesTile(sense(t)) ? 3 : 0;
             if (SpeciesId=="wolf" && friend is Tile mate)
                 value-=Math.Abs(2-t.Distance(mate));
-            if (SpeciesId=="snow") value-=t.Distance(Anchor);
+            if (SpeciesId is "snow" or "manul") value-=t.Distance(Anchor);
             if (SpeciesId=="tiger") value+=t.Distance(Anchor);
             return value;
         }

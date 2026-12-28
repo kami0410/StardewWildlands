@@ -127,6 +127,8 @@ public sealed partial class ModEntry
             if (a.Action is Activity.Climb or Activity.Splash) ground=Center(a.Anchor).Y+14;
             float scale=Dungeon(Game1.currentLocation) ? (a.Adult ? 2.5f : 2f) : (a.Adult ? 4f : 2.65f);
             if (a.SpeciesId=="fox") scale*=.8f;
+            if (a.SpeciesId=="lynx") scale*=.91f;
+            if (a.SpeciesId=="manul") scale*=.78f;
             if (a.SpeciesId=="bear") scale*=1.08f;
             Sprite(frame,Row(a),pos,scale,flip,ground+1,target:a.Id);
             CheckCall(a,frame);

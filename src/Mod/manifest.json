@@ -1,8 +1,8 @@
 {
   "Name": "Stardew Wildlands",
   "Author": "Stardew Wildlands",
-  "Version": "2.0.0-beta.6",
-  "Description": "Track, raise and explore with ten wild species, each with a unique combat style.",
+  "Version": "2.0.0-beta.7",
+  "Description": "Track, raise and explore with twelve wild species, each with a unique combat style.",
   "UniqueID": "Wildlands.Wildlife",
   "EntryDll": "StardewWildlands.dll",
   "MinimumApiVersion": "4.4.0",

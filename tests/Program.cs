@@ -352,7 +352,7 @@ Test("Curious and shy animals use different thresholds", a =>
     Think(a,new Tile(38,17),true);
     Check(a.Action==Activity.Approach);
 });
-Test("All ten species are independently discoverable at the listed times", a =>
+Test("All twelve species are independently discoverable at the listed times", a =>
 {
     var r=new Reserve();
     foreach(var s in Species.All)
@@ -362,7 +362,7 @@ Test("All ten species are independently discoverable at the listed times", a =>
         Check(wild.Map==s.Habitat && wild.Kind()==s && !r.CanDiscover(1,s));
         Check(wild.Feed(s,near,true)==Meal.Fed && wild.Trust==s.TrustPerMeal);
     }
-    Check(r.Valid() && r.Animals.Count==10);
+    Check(r.Valid() && r.Animals.Count==Species.All.Count);
 });
 Test("No cross-species mating or parent substitution", a =>
 {
@@ -450,7 +450,7 @@ Test("Sprite rows separate species, cubs, mane and equipment", a =>
     foreach(bool female in new[]{false,true})
     foreach(var fur in Enum.GetValues<Coat>())
         rows.Add(species.ArtRow(adult,female,fur));
-    Check(rows.SetEquals(Enumerable.Range(0,85).Except(new[]{60})));
+    Check(rows.SetEquals(Enumerable.Range(0,101).Except(new[]{60})));
 });
 Reserve Team()
 {
@@ -838,7 +838,7 @@ Test("Movement update is atomic; missing revisions require a full state", a =>
     delta.Revision=2;delta.Changed.Add(changed);Check(!delta.TryApply(next,out _));
     delta.Changed.Clear();delta.Changed.Add(new Animal { Id=999 });Check(!delta.TryApply(next,out _));
 });
-Test("Full ten-species reserve roundtrip and capacity", a =>
+Test("Full twelve-species reserve roundtrip and capacity", a =>
 {
     var r=new Reserve();
     foreach(var s in Species.All)
@@ -849,8 +849,8 @@ Test("Full ten-species reserve roundtrip and capacity", a =>
     r.UpdateJournal();
     var data=JsonSerializer.Serialize(r);
     var read=JsonSerializer.Deserialize<Reserve>(data)!;
-    Check(read.Valid() && read.Animals.Count==80 && read.Badges.Contains(Badge.Explorer));
-    read.Animals.Add(new Animal{Id=81});Check(!read.Valid());
+    Check(read.Valid() && read.Animals.Count==96 && read.Badges.Contains(Badge.Explorer));
+    read.Animals.Add(new Animal{Id=97});Check(!read.Valid());
 });
 Test("Regroup preserves a safe teammate when enemies obstruct new landings", a =>
 {
@@ -1016,7 +1016,7 @@ Test("Clicking a den or disabling quick care never spends inventory", a =>
 });
 Test("All species have their own gait and peak hours", a =>
 {
-    Check(Species.All.Select(s=>Routine.For(s.Id).WalkMs).Distinct().Count()==10);
+    Check(Species.All.Select(s=>Routine.For(s.Id).WalkMs).Distinct().Count()==Species.All.Count);
     foreach (var kind in Species.All)
     {
         a.SpeciesId=kind.Id;
@@ -1130,7 +1130,7 @@ Test("Animation covers all walk, passing and habit keys without wrapping early",
     Check(Gait.HabitFrame("fox",1,250)==30 && Gait.HabitFrame("snow",1,250)==28);
     Check(Gait.StepFrame(1,0,true,false)==13 && Gait.Running(Activity.Roam,2));
 });
-Test("Animal calls align with all ten gestures and never repeat on a held frame", _ =>
+Test("Animal calls align with all twelve gestures and never repeat on a held frame", _ =>
 {
     foreach (var species in Species.All)
     {
@@ -1179,15 +1179,15 @@ Test("A crowd shares one interval and every species has two minutes of quiet", _
     gate.EnterMap(180000);
     Check(!Hear("snow",7,195000) && !Hear("snow",7,358999,180) && Hear("snow",7,359000,180));
 });
-Test("Eighty animals over ten minutes respect the global sound budget", _ =>
+Test("Ninety-six animals over ten minutes respect the global sound budget", _ =>
 {
     var gate=new CallGate(new Random(24));
     var counts=new Dictionary<string,int>();
     int previous=-45000;
     for(int t=0;t<600000;t+=3000)
-    for(int i=0;i<80;i++)
+    for(int i=0;i<Species.All.Count*Reserve.Limit;i++)
     {
-        string k=Species.All[(i+t/3000)%10].Id;
+        string k=Species.All[(i+t/3000)%Species.All.Count].Id;
         int frame=CallGate.Cue(k);
         gate.Begin(i,k,frame-1,t-1,2,45,true);
         if (!gate.Begin(i,k,frame,t,2,45,true)) continue;
@@ -1201,6 +1201,49 @@ Test("Attenuation and both volume controls are independent", _ =>
     Check(CallGate.Gain(0,35,1)==.35f && CallGate.Gain(4,35,1)<.35f);
     Check(CallGate.Gain(8,35,.5f)>0 && CallGate.Gain(9,100,1)==0);
     Check(CallGate.Gain(1,0,1)==0 && CallGate.Gain(1,100,0)==0);
+});
+Test("Morning wildcats hand off to the cougar and wolf at 16:00", _ =>
+{
+    Check(Species.Encounter("Backwoods",600)==Species.Lynx);
+    Check(Species.Encounter("Backwoods",1550)==Species.Lynx);
+    Check(Species.Encounter("Backwoods",1600)==Species.Cougar);
+    Check(Species.Encounter("Railroad",600)==Species.Manul);
+    Check(Species.Encounter("Railroad",1550)==Species.Manul);
+    Check(Species.Encounter("Railroad",1600)==Species.Wolf);
+    foreach(var s in Species.All)
+        Check(!Species.All.Any(other=>s!=other && s.Habitat==other.Habitat && s.Start<other.End && s.End>other.Start));
+});
+Test("Both new species tame on schedule and use distinct skills", _ =>
+{
+    foreach(var species in new[]{Species.Lynx,Species.Manul})
+    {
+        var r=new Reserve();
+        var cat=r.Discover(1,origin,species)!;
+        int meals=species==Species.Lynx ? 5 : 4;
+        for(int i=1;i<=meals;i++)
+        {
+            cat.Advance(species,i);
+            Check(cat.Feed(species,near,true)==(i==meals ? Meal.Tamed : Meal.Fed));
+            Check(cat.Feed(species,near,true)==Meal.AlreadyFed);
+        }
+        Check(cat.Tame && r.Valid());
+        var hit=Skills.Plan(cat,false,false,99);
+        if(species==Species.Lynx) Check(Skills.Stride(cat.SpeciesId)==2 && hit.Bonus==3 && hit.StunMs==550);
+        else Check(hit.Radius==1 && hit.StunMs==650 && Skills.Stride(cat.SpeciesId)==1);
+    }
+});
+Test("Existing v7 explorer keeps their badge and old sprite rows stay fixed", _ =>
+{
+    var r=new Reserve();
+    int[] rows={0,8,16,24,32,40,48,61,69,77,85,93};
+    foreach(var s in Species.All) Check(s.ArtRow(true,true,Coat.Amber)==rows[s.Sheet]);
+    foreach(var s in Species.All.Take(10)) r.Discover(1,origin,s);
+    r.UpdateJournal();
+    Check(!r.Badges.Contains(Badge.Explorer));
+    r.Badges.Add(Badge.Explorer);
+    var old=JsonSerializer.Deserialize<Reserve>(JsonSerializer.Serialize(r))!;
+    old.UpdateJournal();
+    Check(old.Valid() && old.Badges.Contains(Badge.Explorer));
 });
 Console.WriteLine($"{passes} scenarios passed.");
 

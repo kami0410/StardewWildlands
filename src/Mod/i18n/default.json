@@ -200,7 +200,7 @@
   "badge.Veteran": "Veteran / reach rank 3",
   "badge.Friends": "Friends / reach 60 love",
   "badge.Starlight": "Starlight / find a star coat",
-  "badge.Explorer": "Explorer / all ten species",
+  "badge.Explorer": "Explorer / all twelve species",
   "star": "Star coat",
   "starLightHint": "Visit the forest at dusk.",
   "secret": "Forest secret / 7–9 pm, Cindersap Forest, 60 love and 4 bond.",
@@ -283,5 +283,13 @@
   "settings.volume": "Call volume",
   "settings.volume.help": "Scales with game sound effects. Set to 0 to mute calls on this client.",
   "settings.interval": "Minimum interval (seconds)",
-  "settings.interval.help": "Shared by all animals. Each species waits at least two minutes. Only some nearby gestures make sounds."
+  "settings.interval.help": "Shared by all animals. Each species waits at least two minutes. Only some nearby gestures make sounds.",
+  "species.lynx": "Eurasian lynx",
+  "species.manul": "Pallas’s cat",
+  "habit.lynx": "Ear flick",
+  "habit.manul": "Peek",
+  "skill.lynx": "Forest leap",
+  "skill.manul": "Low ambush",
+  "special.lynx": "Two-step leap, +3 damage and 0.55s stun",
+  "special.manul": "Stuns nearby slimes and bats within 1 tile for 0.65s"
 }

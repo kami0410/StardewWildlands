@@ -22,6 +22,7 @@ public sealed class CallGate
     {
         "tiger"=>26, "leopard"=>26, "snow"=>27, "lion"=>26, "jaguar"=>27,
         "cheetah"=>26, "cougar"=>26, "wolf"=>26, "bear"=>26, "fox"=>28,
+        "lynx"=>26, "manul"=>28,
         _=>-1
     };
 

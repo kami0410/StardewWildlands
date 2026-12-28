@@ -184,10 +184,10 @@ for i in range(10,17):
 # Retain the original object grid. Render the animals directly at 80x64.
 from animals import frame
 sheet=sheet.resize((1920,5440), Image.Resampling.NEAREST)
-expanded=Image.new("RGBA",(3840,5440))
+expanded=Image.new("RGBA",(3840,6464))
 expanded.paste(sheet,(0,0))
 sheet=expanded
-for row in range(85):
+for row in range(101):
     if row==60:
         continue
     mane=56<=row<60
@@ -204,9 +204,9 @@ for row in range(85):
 
 root=Path(__file__).resolve().parents[1]
 sheet.save(root/'content/assets/cats.png')
-preview=Image.new("RGB",(400,256),"#f8e5bd")
-for i,row in enumerate([0,8,16,56,32,40,48,61,69,77]):
+preview=Image.new("RGB",(480,256),"#f8e5bd")
+for i,row in enumerate([0,8,16,56,32,40,48,61,69,77,85,93]):
     for j,r in enumerate([row,8*i+4+(5 if i>=7 else 0)]):
         sample=sheet.crop((0,r*64,80,r*64+64))
-        preview.paste(sample,(i%5*80,(i//5*2+j)*64),sample)
-preview.resize((1200,768),0).save(root/'docs/cats.png')
+        preview.paste(sample,(i%6*80,(i//6*2+j)*64),sample)
+preview.resize((1440,768),0).save(root/'docs/cats.png')

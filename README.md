@@ -1,10 +1,12 @@
 # Stardew Wildlands · 星露谷：荒野生灵
 
-**2.0.0-beta.6 · 荒野伙伴**　十种动物，每人可带三只，支持联机领养。测试版，请备份存档。
+**2.0.0-beta.7 · 荒野伙伴**　十二种动物，每人可带三只，支持联机领养。测试版，请备份存档。
 
-![老虎、花豹、雪豹、狮子、美洲豹、猎豹、美洲狮、灰狼、棕熊与赤狐](docs/wildlands.gif)
+![老虎、花豹、雪豹、狮子、美洲豹、猎豹、美洲狮、灰狼、棕熊、赤狐、猞猁与兔狲](docs/wildlands.gif)
 
 看花纹和体态也能认伙伴。花豹有细碎的空心斑，美洲豹有带黑点的大斑和粗壮的肩背，猎豹腿长、脸上有黑色泪线，雪豹拖着一条蓬松的长尾。美洲狮幼崽身上的淡斑会在成年后消失。
+
+**寻找新伙伴**　早上 6 点至下午 4 点前，从农场北出口去偏远森林找猞猁，或去已开放的铁路区域找兔狲。按 **F5 → 出没图鉴 → 第三页** 看动作。拿鱼靠近到三格内，右键点动物，每天可喂一次。猞猁需要五次，兔狲需要四次。下午 4 点起，两地分别改为发现美洲狮和灰狼，之前已发现的动物仍会保留。
 
 ## 观察动物
 
@@ -22,12 +24,14 @@
 |灰狼|抬起口鼻长嗥|傍晚或附近有同类时，闲逛时倾向与同伴隔两格|
 |棕熊|低头刨土觅食|午后在树边、采集物旁或饱食度下降时|
 |赤狐|歪头听声、蓄力扑跳|傍晚的草丛或采集物附近|
+|猞猁|转动耳簇，抬起前爪听动静|清晨的树木和草丛旁|
+|兔狲|贴地伏低，再抬头张望|午后靠近兽窝的草丛|
 
 跟随赶路、护卫、接物、避让和夜间休息优先。近距离照料仍可用右键。联机时房主决定行为，其他玩家接收动作阶段。走路、跑动、呼吸、眨眼和耳朵小动作在各自电脑上播放。
 
 ## 动物叫声
 
-[观看 30 秒动作与叫声演示](https://github.com/kami0410/StardewWildlands/releases/download/v2.0.0-beta.6/Wildlands-2.0.0-beta.6-calls.mp4)。视频逐一展示每种声音，游戏里会留出安静的间隔。
+[观看 36 秒动作与叫声演示](https://github.com/kami0410/StardewWildlands/releases/download/v2.0.0-beta.7/Wildlands-2.0.0-beta.7-calls.mp4)。视频逐一展示每种声音，游戏里会留出安静的间隔。
 
 - 只在动物处于画面内、距离不超过八格、做出专属动作时尝试发声。符合条件后每次动作有四分之一的机会播放。走路、打开手册和图鉴预览均不触发。
 - 切换地图或新的一天开始后，先安静 12 秒。默认所有动物共用 45 秒最短间隔，同一物种至少间隔 120 秒。换图保留冷却。晚上九点后安静。
@@ -37,7 +41,7 @@
 
 ## 安装
 
-本机测试使用 Stardew Valley 1.6.15、SMAPI 4.5.2 和兼容的 Content Patcher 2.x。升级前退出游戏，备份存档和自定义 config.json，移走旧版两个模组目录。把 StardewWildlands-2.0.0-beta.6.zip 解压到 Mods，确认 StardewWildlands 和 [CP] Stardew Wildlands 中各有 manifest.json。所有联机玩家安装同一版本。
+本机测试使用 Stardew Valley 1.6.15、SMAPI 4.5.2 和兼容的 Content Patcher 2.x。升级前退出游戏，备份存档和自定义 config.json，移走旧版两个模组目录。把 StardewWildlands-2.0.0-beta.7.zip 解压到 Mods，确认 StardewWildlands 和 [CP] Stardew Wildlands 中各有 manifest.json。所有联机玩家安装同一版本。主模组和 [CP] 美术包各保留一份。beta.7 沿用 v7 存档，已取得的图鉴勋章保留。旧版无法识别这两种新动物，降级请恢复升级前的备份。
 
 ## 手册与模组设置
 
@@ -83,6 +87,8 @@
 |灰狼|铁路|16–21 时|5|15|16|5|擅长连携|
 |棕熊|深山|12–21 时|5|20|20|6|范围震晕|
 |赤狐|巴士站|17–21 时|4|10|12|4|嗅出采集物|
+|猞猁|偏远森林|6–16 时|5|12|14|5|两步突袭，伤害增加三点，震晕目标 0.55 秒|
+|兔狲|铁路|6–16 时|4|10|12|4|震晕目标及相邻一格的史莱姆和蝙蝠 0.65 秒|
 
 每个物种最多四只野生来源，首两只一雌一雄。上只同种个体安家并达到发现间隔后才会再生成。猎豹间隔四天，雪豹六天，其他五天。每种八个名额，包含未出生幼崽。不同物种分别计算。跨物种不能繁育。
 
@@ -140,7 +146,7 @@
 
 ## English quick start
 
-Back up your save. Install both folders on every client with SMAPI 4.4.0 and compatible Content Patcher 2.x for Stardew Valley 1.6.15. Beta build. Install the same version on every peer. Upgrade writes a separate v7 record. Restore a backup before downgrading. Press F5 for companions, the two-page guide, outings and the journal. Grey wolves visit the railroad from 4 pm, brown bears the mountain from noon and red foxes the bus stop from 5 pm until 9 pm. Build a lodge with 30 wood, a tower with 5 hardwood and a pool with 20 stone near a recalled companion. The HUD paw, discovery alerts and automatic tracking are off by default. Use Track on the companion page to show footprints for 20 seconds. Change maps to clear. Set TrackSeconds to 0 to disable. Customize the key and display in Generic Mod Config Menu (optional). Right-click an animal or den on clear ground within two tiles. Set DirectInteraction to false to disable right-click. PawX and PawY adjust its position.
+Back up your save. Install both folders on every client with SMAPI 4.4.0 and compatible Content Patcher 2.x for Stardew Valley 1.6.15. Beta build. Install the same version on every peer. Upgrade writes a separate v7 record. Restore a backup before downgrading. Press F5 for companions, the three-page guide, outings and the journal. Find the Eurasian lynx in the Backwoods and Pallas’s cat at the Railroad from 6 am until 4 pm. Right-click with a fish once a day, five times for a lynx or four for a Pallas’s cat. See page three of the field guide. Grey wolves visit the railroad from 4 pm, brown bears the mountain from noon and red foxes the bus stop from 5 pm until 9 pm. Build a lodge with 30 wood, a tower with 5 hardwood and a pool with 20 stone near a recalled companion. The HUD paw, discovery alerts and automatic tracking are off by default. Use Track on the companion page to show footprints for 20 seconds. Change maps to clear. Set TrackSeconds to 0 to disable. Customize the key and display in Generic Mod Config Menu (optional). Right-click an animal or den on clear ground within two tiles. Set DirectInteraction to false to disable right-click. PawX and PawY adjust its position.
 
 Select a wild animal and hold a fish to attract it. Choose Feed within three tiles once daily. At full trust face clear farm ground and choose Den. Farmhands can tame, house, name, breed and lead their own companions. The final feeding determines ownership. To transfer a settled companion, recall it and select Offer near the den. Another farmer can use Adopt there. Each farmer has three independent travel slots. Everyone can feed and pet. Older saves assign tame animals to the host. Use Furnish near the den with wood and fiber in turn. Keep at least 20 connected clear tiles in each 5×5 area to accommodate any species. Pair unrelated adults of the same species at home within twelve tiles, with at least 60 fullness. Each species has eight slots including unborn cubs.
 

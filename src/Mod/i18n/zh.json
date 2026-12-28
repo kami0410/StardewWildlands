@@ -200,7 +200,7 @@
   "badge.Veteran": "老练 · 任一伙伴达到三级",
   "badge.Friends": "知己 · 亲密达到 60",
   "badge.Starlight": "星辉 · 邂逅星纹伙伴",
-  "badge.Explorer": "博物 · 发现十种动物",
+  "badge.Explorer": "博物 · 发现十二种动物",
   "star": "星纹",
   "starLightHint": "暮色时去森林走走。",
   "secret": "林间传闻 · 晚七至九点，带亲密 60、默契 4 的伙伴漫步煤矿森林。",
@@ -283,5 +283,13 @@
   "settings.volume": "叫声音量",
   "settings.volume.help": "跟随游戏音效音量。设为 0 可静音，仅对自己生效。",
   "settings.interval": "最短间隔（秒）",
-  "settings.interval.help": "所有动物共用此间隔。同一物种至少间隔两分钟。仅部分近距离动作会发声。"
+  "settings.interval.help": "所有动物共用此间隔。同一物种至少间隔两分钟。仅部分近距离动作会发声。",
+  "species.lynx": "猞猁",
+  "species.manul": "兔狲",
+  "habit.lynx": "竖耳听风",
+  "habit.manul": "伏地探头",
+  "skill.lynx": "林间突袭",
+  "skill.manul": "贴地截击",
+  "special.lynx": "两步扑近，额外伤害 3，震晕目标 0.55 秒",
+  "special.manul": "震晕目标及周围一格的史莱姆和蝙蝠 0.65 秒"
 }

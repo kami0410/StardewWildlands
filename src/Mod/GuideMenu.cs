@@ -17,6 +17,9 @@ public sealed partial class ModEntry
         private readonly List<(Rectangle Bounds, Action Click)> targets = new();
         private const int Rows = 6;
         private int page, atlasPage, tab, focus = -1;
+        private const int AtlasRows=4;
+        private static int AtlasPages => (Species.All.Count+AtlasRows-1)/AtlasRows;
+        private void TurnAtlas(int delta) => atlasPage=(atlasPage+delta+AtlasPages)%AtlasPages;
         private bool closed;
         private float scale;
         private int left, top;
@@ -89,7 +92,7 @@ public sealed partial class ModEntry
         public override void receiveScrollWheelAction(int direction)
         {
             if (tab == 0) ChangePage(direction < 0 ? 1 : -1);
-            if (tab == 1) atlasPage=1-atlasPage;
+            if (tab == 1) TurnAtlas(direction<0 ? 1 : -1);
         }
 
         public override void receiveGamePadButton(Buttons button)
@@ -163,25 +166,25 @@ public sealed partial class ModEntry
             if (tab == 1)
             {
                 int y = 94;
-                foreach (var s in Species.All.Skip(5*atlasPage).Take(5))
+                foreach (var s in Species.All.Skip(AtlasRows*atlasPage).Take(AtlasRows))
                 {
                     var group = Animals.Where(a => a.SpeciesId == s.Id).ToList();
                     bool local = s == Species.Encounter(Here,Game1.timeOfDay);
-                    Fill(24,y,808,78,local ? Gold : Paper);
+                    Fill(24,y,808,96,local ? Gold : Paper);
                     double preview=(Now+170*s.Sheet)%3200;
                     int pose=Gait.HabitFrame(s.Id,2-(int)(preview/1000),preview%1000);
-                    b.Draw(sheet,Box(29,y+4,88,70),Frame(pose,s.ArtRow(true,false,Coat.Amber)),Color.White);
-                    Label(T("species."+s.Id),122,y+3,94,Ink);
-                    Label(T("habit."+s.Id),222,y+3,113,Forest);
-                    Label($"{T("map."+s.Habitat)}   {s.Start/100:00}:00–{s.End/100:00}:00",342,y+3,323,Ink);
-                    Label(T("skill."+s.Id)+"  /  "+T("special."+s.Id),122,y+35,545,Forest);
-                    if (group.Count > 0) Button(682,y+8,141,46,$"{T("roster")}  {group.Count}",()=> Select(group[0]));
-                    else Label(T("unseen"),682,y+14,141,Ink,true);
-                    y+=82;
+                    b.Draw(sheet,Box(26,y+9,96,77),Frame(pose,s.ArtRow(true,false,Coat.Amber)),Color.White);
+                    Label(T("species."+s.Id),126,y+10,94,Ink);
+                    Label(T("habit."+s.Id),222,y+10,113,Forest);
+                    Label($"{T("map."+s.Habitat)}   {s.Start/100:00}:00–{s.End/100:00}:00",342,y+10,323,Ink);
+                    Label(T("skill."+s.Id)+"  /  "+T("special."+s.Id),126,y+49,545,Forest);
+                    if (group.Count > 0) Button(682,y+23,141,46,$"{T("roster")}  {group.Count}",()=> Select(group[0]));
+                    else Label(T("unseen"),682,y+30,141,Ink,true);
+                    y+=102;
                 }
-                Button(24,508,68,40,"<",()=>atlasPage=1-atlasPage);
-                Label($"{atlasPage+1} / 2",100,514,84,Ink,true);
-                Button(192,508,68,40,">",()=>atlasPage=1-atlasPage);
+                Button(24,508,68,40,"<",()=>TurnAtlas(-1));
+                Label($"{atlasPage+1} / {AtlasPages}",100,514,84,Ink,true);
+                Button(192,508,68,40,">",()=>TurnAtlas(1));
                 Label(T(mod.config.TrackSeconds>0 ? "tracksHelp" : "tracksDisabled"),282,514,532,Forest);
                 Label(T("atlasHelp"),32,552,790,Forest);
             }
