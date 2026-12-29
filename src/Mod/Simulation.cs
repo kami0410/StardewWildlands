@@ -126,7 +126,7 @@ public sealed partial class ModEntry
             var hereName=local.NameOrUniqueName;
             var player=At(who);
             if (state.Hunter==a.Id && hereName!="Forest") state.EndHunt();
-            if (night && !a.Following && a.Action == Activity.Sleep && a.Position==a.Anchor) continue;
+            if (night && a.SleepingAtHome()) continue;
             var from = a.Position;
             var previous = a.Map;
             a.LastStepFrom=null;

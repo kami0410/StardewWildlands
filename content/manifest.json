@@ -1,7 +1,7 @@
 {
   "Name": "Stardew Wildlands Art",
   "Author": "Stardew Wildlands",
-  "Version": "2.0.0-beta.8",
+  "Version": "2.0.0-beta.9",
   "Description": "Original wildlife and habitat sprites.",
   "UniqueID": "Wildlands.Art",
   "ContentPackFor": {"UniqueID":"Pathoschild.ContentPatcher","MinimumVersion":"2.0.0"},

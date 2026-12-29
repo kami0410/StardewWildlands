@@ -1,6 +1,8 @@
 # Stardew Wildlands · 星露谷：荒野生灵
 
-**2.0.0-beta.8 · 十二种相遇**　十二种动物，每人可带三只，支持联机领养。测试版，请备份存档。
+**2.0.0-beta.9 · 十二种相遇**　十二种动物，每人可带三只，支持联机领养。测试版，请备份存档。
+
+**本次修复**　雪豹在窝边睡着时，晚上 9 点会正常结束相遇。朋友加入或退出时，即使动物刚好切换动作，也能继续这一轮。房主和朋友请一起更新到 beta.9。
 
 ![老虎、花豹、雪豹、狮子、美洲豹、猎豹、美洲狮、灰狼、棕熊、赤狐、猞猁与兔狲](docs/wildlands.gif)
 
@@ -10,7 +12,7 @@
 
 ## 十二种相遇
 
-[下载手机图鉴](https://github.com/kami0410/StardewWildlands/releases/download/v2.0.0-beta.8/Wildlands-2.0.0-beta.8-guide.png) · [下载安装包](https://github.com/kami0410/StardewWildlands/releases/download/v2.0.0-beta.8/StardewWildlands-2.0.0-beta.8.zip)
+[下载手机图鉴](https://github.com/kami0410/StardewWildlands/releases/download/v2.0.0-beta.9/Wildlands-2.0.0-beta.9-guide.png) · [下载安装包](https://github.com/kami0410/StardewWildlands/releases/download/v2.0.0-beta.9/StardewWildlands-2.0.0-beta.9.zip)
 
 **空手或拿工具，在五格内右键点野生动物。** 跟着画面提示行动，随时可在 F5 → 伙伴中回应或退出。临时道具由模组绘制，不用自备材料，不会拿走背包物品、采集物或农场设施。每轮最多 60 次模拟更新。中途离开地图、走远超过十二格或到晚上九点，已经获得的信任会保留。
 
@@ -56,7 +58,7 @@
 
 ## 动物叫声
 
-[观看 36 秒动作与叫声演示](https://github.com/kami0410/StardewWildlands/releases/download/v2.0.0-beta.8/Wildlands-2.0.0-beta.8-calls.mp4)。视频逐一展示每种声音，游戏里会留出安静的间隔。
+[观看 36 秒动作与叫声演示](https://github.com/kami0410/StardewWildlands/releases/download/v2.0.0-beta.9/Wildlands-2.0.0-beta.9-calls.mp4)。视频逐一展示每种声音，游戏里会留出安静的间隔。
 
 - 只在动物处于画面内、距离不超过八格、做出专属动作时尝试发声。符合条件后每次动作有四分之一的机会播放。走路、打开手册和图鉴预览均不触发。
 - 切换地图或新的一天开始后，先安静 12 秒。默认所有动物共用 45 秒最短间隔，同一物种至少间隔 120 秒。换图保留冷却。晚上九点后安静。
@@ -66,7 +68,7 @@
 
 ## 安装
 
-本机测试使用 Stardew Valley 1.6.15、SMAPI 4.5.2 和兼容的 Content Patcher 2.x。升级前退出游戏，备份存档和自定义 config.json，移走旧版两个模组目录。把 StardewWildlands-2.0.0-beta.8.zip 解压到 Mods，确认 StardewWildlands 和 [CP] Stardew Wildlands 中各有 manifest.json。所有联机玩家安装同一版本。主模组和 [CP] 美术包各保留一份。beta.8 会另写 v8 记录，保留旧版伙伴、归属、信任和图鉴勋章。降级请恢复升级前的备份。
+本机测试使用 Stardew Valley 1.6.15、SMAPI 4.5.2 和兼容的 Content Patcher 2.x。升级前退出游戏，备份存档和自定义 config.json，移走旧版两个模组目录。把 StardewWildlands-2.0.0-beta.9.zip 解压到 Mods，确认 StardewWildlands 和 [CP] Stardew Wildlands 中各有 manifest.json。所有联机玩家安装同一版本。主模组和 [CP] 美术包各保留一份。从 beta.8 起使用独立的 v8 记录，保留旧版伙伴、归属、信任和图鉴勋章。降级请恢复升级前的备份。
 
 ## 手册与模组设置
 

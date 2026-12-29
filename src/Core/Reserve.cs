@@ -44,6 +44,7 @@ public sealed partial class Animal
 
     public void Recall()
     {
+        StopVisit();
         Ritual=0;
         HabitTicks=0;
         EndPlay();

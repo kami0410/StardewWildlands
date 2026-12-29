@@ -1381,6 +1381,40 @@ Test("Concurrent start joins once, stale answers and previous rounds are refused
     a.StopVisit();
     Check(!a.MatchesVisit(round,0,true));
 });
+Test("A snow leopard sleeping during an encounter still needs night cleanup", a=>
+{
+    a.SpeciesId="snow";
+    a.Meet(0,near,_=>true,_=>0);
+    a.Observe(new Dictionary<long,Tile>{{0,near}},_=>true,_=>0);
+    Check(a.Action==Activity.Sleep && a.Position==a.Anchor && !a.SleepingAtHome());
+    a.StopVisit();
+    Think(a,night:true);
+    Check(a.SleepingAtHome() && a.Friends.Count==0);
+    a.Ritual=1;
+    Check(!a.SleepingAtHome());
+});
+Test("Late joins and exits survive a cue change but cannot cross encounters", a=>
+{
+    a.SpeciesId="jaguar";
+    a.Meet(0,near,_=>true,_=>0);
+    long first=a.MeetingNumber;
+    for (int i=0;i<3;i++) a.Observe(new Dictionary<long,Tile>{{0,near}},_=>true,_=>0);
+    Check(a.Visit?.Stage==1 && a.RelationsValid());
+    Check(a.MatchesVisit(0,-1,true) && a.MatchesVisit(first,0,true));
+    Check(a.MatchesVisit(first,0,false,true) && !a.MatchesVisit(first,0,false));
+    Check(!a.MatchesVisit(a.MeetingNumber+1,1,true));
+    Check(a.Meet(-1,near,_=>true,_=>0)=="meet.joined");
+    Check(a.Meet(-1,near,_=>true,_=>0)=="meet.active" && a.Visit!.Party.Count==2);
+    a.Leave(0);
+    Check(a.Visit!.Party.Single()==-1);
+    a.Recall();
+    Check(a.Visit==null && !a.MatchesVisit(first,0,true));
+    a.Meet(0,near,_=>true,_=>0);
+    Check(!a.MatchesVisit(0,-1,true) && !a.MatchesVisit(first,0,false,true));
+    Check(!a.MatchesVisit(first,0,true) && a.RelationsValid());
+    a.Visit!.Started=a.MeetingNumber+1;
+    Check(!a.RelationsValid());
+});
 Test("A settled companion can revisit without changing owner or trust",a=>
 {
     a.Id=1; a.Trust=100; a.Owner=-3;

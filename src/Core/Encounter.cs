@@ -12,6 +12,7 @@ public sealed class Acquaintance
 
 public sealed class Encounter
 {
+    public long Started { get; set; }
     public List<long> Party { get; set; } = new();
     public Tile Origin { get; set; }
     public Tile Mark { get; set; }
@@ -38,12 +39,18 @@ public sealed partial class Animal
     public Acquaintance? Memory(long id) => Friends.Find(f=>f.Farmer==id);
     public long? Favorite() => Friends.Where(f=>f.Visits>0).MaxBy(f=>f.Score)?.Farmer;
     public bool CanAccept(long id) => Welcoming && (Shared || Day-Invitation>=2 || Favorite()==id);
-    public bool MatchesVisit(long meeting,int stage,bool joining)
+    public bool SleepingAtHome() => !Following && Visit==null && Ritual==0 && Action==Activity.Sleep && Position==Anchor;
+
+    public bool MatchesVisit(long meeting,int stage,bool joining,bool leaving=false)
     {
-        // Two clients may start on the same frame. The second joins the new
-        // party, but a delayed response may never solve a later round.
-        if (joining && Visit!=null && stage==-1 && meeting==MeetingNumber-1) return true;
-        return meeting==MeetingNumber && (joining || stage==(Visit?.Stage??-1));
+        // Joining and leaving concern the whole encounter. Answers are valid
+        // only for the exact revision of the cue the player saw.
+        if ((joining || leaving) && Visit is Encounter v)
+        {
+            if (stage==-1) return joining && meeting==v.Started-1;
+            return stage>=0 && meeting>=v.Started && meeting<=MeetingNumber;
+        }
+        return meeting==MeetingNumber && stage==(Visit?.Stage??-1);
     }
 
     public bool RelationsValid()
@@ -55,7 +62,8 @@ public sealed partial class Animal
             Invitation>=0 && (Trust!=99 || Favorite()==null)) return false;
         if (Visit is not Encounter v) return true;
         static bool Safe(Tile t) => t.X is >=0 and <100000 && t.Y is >=0 and <100000;
-        return (!Tame || CanRevisit) && !Welcoming && v.Party is { Count: >0 and <=16 } && v.Party.Distinct().Count()==v.Party.Count &&
+        return v.Started>=0 && v.Started<=MeetingNumber && (!Tame || CanRevisit) && !Welcoming &&
+            v.Party is { Count: >0 and <=16 } && v.Party.Distinct().Count()==v.Party.Count &&
             v.Party.All(id=>Memory(id)?.LastVisit!=Day) && v.Stage is >=0 and <=6 && v.Seconds is >=0 and <=60 &&
             v.Wait is >=0 and <=60 && v.Count is >=0 and <=100 && Safe(v.Mark) && Safe(v.Origin) && Safe(v.Previous);
     }
@@ -154,8 +162,8 @@ public sealed partial class Animal
         Ritual=0;
         ChaseTime=0;
         Gesture=0;
-        Visit=new Encounter { Party=new(){id}, Origin=Position, Previous=at, Mark=site??Position };
         MeetingNumber++;
+        Visit=new Encounter { Started=MeetingNumber, Party=new(){id}, Origin=Position, Previous=at, Mark=site??Position };
         Action=Activity.Rest;
         HabitTicks=2;
         FacingLeft=at.X<Position.X;

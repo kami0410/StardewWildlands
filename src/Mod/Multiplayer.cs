@@ -128,7 +128,7 @@ public sealed partial class ModEntry
             a.Day!=Today || Game1.eventUp || !Game1.shouldTimePass() || who.UsingTool ||
             who.currentLocation==null || q.Map!=who.currentLocation.NameOrUniqueName ||
             q.Action is Command.Meet or Command.Respond or Command.Accept or Command.Pass or Command.StopVisit &&
-            !a.MatchesVisit(q.Meeting,q.Stage,q.Action==Command.Meet) ||
+            !a.MatchesVisit(q.Meeting,q.Stage,q.Action==Command.Meet,q.Action==Command.StopVisit) ||
             q.Action==Command.Home && FacingTile(who)!=q.Target ||
             q.Action==Command.Follow && a.Following!=q.Following ||
             q.Action==Command.Role && a.Role!=q.Role) return false;
